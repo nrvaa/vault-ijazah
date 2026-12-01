@@ -58,42 +58,54 @@ export async function middleware(request: NextRequest) {
 
   let response = NextResponse.next({ request: { headers: forwardHeaders() } });
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => request.cookies.getAll(),
-        setAll: (toSet) => {
-          toSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request: { headers: forwardHeaders() } });
-          toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-        },
-      },
-    },
-  );
-
-  // getUser() memvalidasi JWT ke server Auth (tidak hanya membaca cookie).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const needsAuth = PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-  if (needsAuth || pathname === "/mfa") {
-    if (!user) {
+  const isMfaPage = pathname === "/mfa";
+  // API staf butuh sesi yang disegarkan di sini, tetapi otorisasinya dilakukan requireRole().
+  const refreshOnly = pathname.startsWith("/api/issuer/");
+
+  // Halaman publik (beranda, /verify, ...) tidak membutuhkan Supabase sama sekali, jadi
+  // tidak boleh ikut mati bila Supabase/env bermasalah. Sesi hanya disentuh bila perlu.
+  if (needsAuth || isMfaPage || refreshOnly) {
+    const redirectTo = (path: string) => {
       const url = request.nextUrl.clone();
-      url.pathname = "/login";
+      url.pathname = path;
       url.search = `?next=${encodeURIComponent(pathname)}`;
       return NextResponse.redirect(url);
-    }
-    if (needsAuth) {
-      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (aal?.currentLevel !== "aal2") {
-        const url = request.nextUrl.clone();
-        url.pathname = "/mfa";
-        url.search = `?next=${encodeURIComponent(pathname)}`;
-        return NextResponse.redirect(url);
+    };
+
+    try {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (!supabaseUrl || !supabaseKey) throw new Error("NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY belum di-set.");
+
+      const supabase = createServerClient(supabaseUrl, supabaseKey, {
+        cookies: {
+          getAll: () => request.cookies.getAll(),
+          setAll: (toSet) => {
+            toSet.forEach(({ name, value }) => request.cookies.set(name, value));
+            response = NextResponse.next({ request: { headers: forwardHeaders() } });
+            toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+          },
+        },
+      });
+
+      // getUser() memvalidasi JWT ke server Auth (tidak hanya membaca cookie).
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (needsAuth || isMfaPage) {
+        if (!user) return redirectTo("/login");
+        if (needsAuth) {
+          const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+          if (aal?.currentLevel !== "aal2") return redirectTo("/mfa");
+        }
       }
+    } catch (err) {
+      // Gagal tertutup (fail closed): area staf tidak pernah terbuka bila sesi tidak bisa diverifikasi.
+      console.error("[middleware] verifikasi sesi gagal:", err instanceof Error ? err.message : err);
+      if (needsAuth || isMfaPage) return redirectTo("/login");
+      // /api/issuer/*: biarkan lanjut; requireRole() akan menjawab 401 bila sesi tidak valid.
     }
   }
 
