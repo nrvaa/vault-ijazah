@@ -1,11 +1,16 @@
 -- Data awal untuk pengembangan lokal.
 --
--- Akun staf dibuat lewat halaman /login (daftar) atau dashboard Supabase,
--- lalu diberi peran secara manual (deny by default):
+-- Akun staf dan ijazah demo TIDAK dibuat di file ini, karena setiap ijazah harus
+-- tercatat di blockchain agar bisa diverifikasi. Gunakan:
 --
---   update public.profiles set role = 'admin'  where email = 'admin@kampus-demo.ac.id';
---   update public.profiles set role = 'issuer' where email = 'issuer@kampus-demo.ac.id';
+--   npm run seed:demo
 --
--- Ijazah fiktif dibuat lewat dasbor issuer (bukan seed), karena setiap ijazah
--- harus tercatat di blockchain agar bisa diverifikasi.
+-- Script itu membuat akun admin@kampus-demo.ac.id dan issuer@kampus-demo.ac.id
+-- (kata sandi acak, ditampilkan sekali di terminal) beserta 5 ijazah fiktif yang
+-- diterbitkan on-chain. Lihat scripts/seed-demo.mjs.
+--
+-- Memberi peran secara manual (deny by default) untuk akun yang didaftarkan sendiri:
+--
+--   update public.profiles set role = 'admin'  where email = '<email>';
+--   update public.profiles set role = 'issuer' where email = '<email>';
 select 1;

@@ -43,6 +43,9 @@ Thumbs.db
 .claude/
 CLAUDE.md
 
+# PDF hasil npm run seed:demo
+demo-pdfs/
+
 # Log
 npm-debug.log*
 *.log

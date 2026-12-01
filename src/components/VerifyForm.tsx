@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { VerificationResult as Result } from "@/lib/chain/registry";
+import { FileUploadIcon } from "./Icons";
 import { VerificationResult } from "./VerificationResult";
 
 async function sha256OfFile(file: File): Promise<string> {
@@ -50,9 +51,7 @@ export function VerifyForm() {
     <div className="space-y-6">
       <div className="grid gap-6 md:grid-cols-2">
         <label className="card flex cursor-pointer flex-col items-center justify-center gap-3 border-2 border-dashed text-center hover:border-brand-600">
-          <span className="text-4xl" aria-hidden>
-            📄
-          </span>
+          <FileUploadIcon className="h-10 w-10 text-brand-600" />
           <span className="font-semibold text-brand-900">Unggah PDF ijazah</span>
           <span className="text-xs text-slate-500">
             Hash SHA-256 dihitung di perangkat Anda. Dokumen tidak dikirim ke server.

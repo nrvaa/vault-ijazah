@@ -1,24 +1,25 @@
 import type { VerificationResult as Result } from "@/lib/chain/registry";
+import { BanIcon, CheckCircleIcon, XCircleIcon } from "./Icons";
 
 const STYLES = {
   valid: {
     box: "border-emerald-200 bg-emerald-50",
     title: "text-emerald-800",
-    icon: "✅",
+    Icon: CheckCircleIcon,
     label: "Asli & Valid",
     desc: "Hash dokumen cocok dengan catatan yang tidak dapat diubah di blockchain.",
   },
   revoked: {
     box: "border-amber-200 bg-amber-50",
     title: "text-amber-800",
-    icon: "⛔",
+    Icon: BanIcon,
     label: "Dicabut",
     desc: "Ijazah ini pernah diterbitkan tetapi telah dicabut oleh institusi penerbit.",
   },
   not_found: {
     box: "border-red-200 bg-red-50",
     title: "text-red-800",
-    icon: "❌",
+    Icon: XCircleIcon,
     label: "Tidak Valid / Dipalsukan",
     desc: "Tidak ada catatan yang cocok di blockchain. Dokumen mungkin telah diubah atau tidak pernah diterbitkan.",
   },
@@ -38,8 +39,9 @@ export function VerificationResult({
   const s = STYLES[result.status];
   return (
     <div className={`rounded-2xl border p-6 ${s.box}`} role="status" aria-live="polite">
-      <h2 className={`text-xl font-bold ${s.title}`}>
-        <span aria-hidden>{s.icon}</span> {s.label}
+      <h2 className={`flex items-center gap-2 text-xl font-bold ${s.title}`}>
+        <s.Icon className="h-6 w-6" />
+        {s.label}
       </h2>
       <p className="mt-1 text-sm text-slate-700">{s.desc}</p>
 
