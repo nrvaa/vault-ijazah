@@ -1,11 +1,27 @@
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+/** Status login hanya untuk tampilan menu. Bila Supabase/env bermasalah, anggap belum login
+ *  agar halaman publik (beranda, verifikasi) tetap bisa dibuka. Otorisasi tetap di server. */
+async function isLoggedIn(): Promise<boolean> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    console.error("[SiteHeader] NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY belum di-set.");
+    return false;
+  }
+  try {
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    return Boolean(user);
+  } catch (err) {
+    console.error("[SiteHeader] gagal membaca sesi:", err instanceof Error ? err.message : err);
+    return false;
+  }
+}
+
 export async function SiteHeader() {
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await isLoggedIn();
 
   return (
     <header className="border-b border-slate-200 bg-white">
