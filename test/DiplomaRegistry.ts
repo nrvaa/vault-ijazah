@@ -1,7 +1,12 @@
 import { loadFixture } from "@nomicfoundation/hardhat-network-helpers";
-import { expect } from "chai";
+import { expect, use } from "chai";
+import chaiAsPromised from "chai-as-promised";
 import hre from "hardhat";
 import { keccak256, sha256, toBytes, zeroHash } from "viem";
+
+// Daftarkan chai-as-promised (rejectedWith) di sini. Toolbox mendaftarkannya lewat require("chai"),
+// tetapi Mocha 11 di Node 24 memuat file test ini sebagai ESM sehingga plugin itu tidak terlihat.
+use(chaiAsPromised);
 
 const STATUS = { NotFound: 0, Valid: 1, Revoked: 2 } as const;
 

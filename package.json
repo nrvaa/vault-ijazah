@@ -19,6 +19,7 @@
     "chain:deploy:testnet": "hardhat run scripts/deploy.ts --network baseSepolia",
     "keys:generate": "node scripts/generate-keys.mjs",
     "seed:demo": "node scripts/seed-demo.mjs",
+    "verify:demo": "node scripts/verify-demo.mjs",
     "audit:deps": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
