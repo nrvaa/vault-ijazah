@@ -3,14 +3,18 @@
  *
  *   npm run seed:demo                buat akun + terbitkan ijazah (butuh .env.local lengkap)
  *   npm run seed:demo -- --pdf-only  hanya membuat file PDF demo & file uji di demo-pdfs/
+ *   npm run seed:demo -- --chain-only  catat ijazah demo ke blockchain saja (tanpa Supabase)
  *   npm run seed:demo -- --accounts-only  hanya membuat akun staf (cukup env Supabase)
+ *   ... --reset-passwords            buat kata sandi baru untuk akun yang sudah ada
+ *   npm run seed:demo -- --fresh     (Hardhat lokal) hapus ijazah DEMO-* lama di Supabase, terbitkan ulang
+ *   npm run demo:local               deploy kontrak lokal + seed --chain-only (node harus sudah jalan)
  *
  * Alurnya sama dengan penerbitan lewat dasbor:
  *   PDF → SHA-256 → simpan di bucket privat → issue() on-chain → simpan metadata.
  * Ijazah yang hanya dimasukkan lewat SQL tidak akan lolos verifikasi, karena sumber
  * kebenarannya adalah blockchain.
  *
- * Aman dijalankan ulang: ijazah yang sudah ada dilewati, kata sandi akun di-reset.
+ * Aman dijalankan ulang: ijazah yang sudah ada dilewati, kata sandi akun yang sudah ada tidak diubah.
  * Hanya berjalan di Hardhat lokal (31337) dan Base Sepolia (84532), tidak di mainnet.
  * Data & PDF ada di scripts/demo-lib.mjs. Pengujian: npm run verify:demo.
  */
@@ -18,7 +22,7 @@ import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { createWalletClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { OUT_DIR, REGISTRY_ABI, loadEnv, makeChain, requireEnv, serialKeyOf, sha256Hex, writeDemoPdfs } from "./demo-lib.mjs";
+import { DIPLOMAS, OUT_DIR, REGISTRY_ABI, isTenderly, loadEnv, makeChain, requireEnv, serialKeyOf, sha256Hex, writeDemoPdfs } from "./demo-lib.mjs";
 
 const ACCOUNTS = [
   { email: "admin@kampus-demo.ac.id", fullName: "Admin Akademik (Demo)", role: "admin", passwordEnv: "DEMO_ADMIN_PASSWORD" },
@@ -45,6 +49,42 @@ if (process.argv.includes("--pdf-only")) {
 const ACCOUNTS_ONLY = process.argv.includes("--accounts-only");
 
 loadEnv();
+
+// --chain-only: catat ijazah demo langsung ke blockchain TANPA Supabase. Dipakai bila data demo
+// sudah ada di database (sidik jari PDF deterministik, jadi tetap konsisten) atau key Supabase bermasalah.
+if (process.argv.includes("--chain-only")) {
+  requireEnv(["RPC_URL", "CHAIN_ID", "DIPLOMA_REGISTRY_ADDRESS", "ISSUER_RELAYER_PRIVATE_KEY"]);
+  const { chain, transport, publicClient } = makeChain();
+  const account = privateKeyToAccount(process.env.ISSUER_RELAYER_PRIVATE_KEY);
+  const wallet = createWalletClient({ account, chain, transport });
+  const address = process.env.DIPLOMA_REGISTRY_ADDRESS;
+  const send = async (functionName, args) => {
+    const { request } = await publicClient.simulateContract({ address, abi: REGISTRY_ABI, functionName, args, account });
+    const hash = await wallet.writeContract(request);
+    await publicClient.waitForTransactionReceipt({ hash });
+    return hash;
+  };
+
+  console.log(`Mode --chain-only: ${chain.name} (${chain.id})  Kontrak: ${address}\n`);
+  const { originals } = writeDemoPdfs();
+  for (const { d, pdf } of originals) {
+    const key = serialKeyOf(d.serial);
+    const [status] = await publicClient.readContract({ address, abi: REGISTRY_ABI, functionName: "getBySerial", args: [key] });
+    if (status !== 0) {
+      console.log(`${d.serial}  sudah tercatat, dilewati`);
+      continue;
+    }
+    const tx = await send("issue", [key, sha256Hex(pdf)]);
+    if (d.revoke) await send("revoke", [key]);
+    console.log(`${d.serial}  ${d.revoke ? "diterbitkan lalu DICABUT" : "diterbitkan"}  tx ${tx}`);
+  }
+  console.log("\nSelesai. Database tidak disentuh. Cek: npm run verify:demo");
+  process.exitCode = 0;
+} else {
+  await runFull();
+}
+
+async function runFull() {
 requireEnv([
   "NEXT_PUBLIC_SUPABASE_URL",
   "SUPABASE_SERVICE_ROLE_KEY",
@@ -95,14 +135,22 @@ async function findUserByEmail(email) {
   }
 }
 
+// Akun yang sudah ada TIDAK diubah kata sandinya, kecuali dengan --reset-passwords
+// (agar menjalankan ulang seed tidak mengunci pengguna dari akunnya sendiri).
+const RESET_PASSWORDS = process.argv.includes("--reset-passwords");
+
 async function seedAccount(acc) {
-  const password = demoPassword(acc.passwordEnv);
   let user = await findUserByEmail(acc.email);
+  let password = null;
 
   if (user) {
-    const { error } = await db.auth.admin.updateUserById(user.id, { password, email_confirm: true });
-    if (error) throw new Error(`Gagal reset kata sandi ${acc.email}: ${error.message}`);
+    if (RESET_PASSWORDS) {
+      password = demoPassword(acc.passwordEnv);
+      const { error } = await db.auth.admin.updateUserById(user.id, { password, email_confirm: true });
+      if (error) throw new Error(`Gagal reset kata sandi ${acc.email}: ${error.message}`);
+    }
   } else {
+    password = demoPassword(acc.passwordEnv);
     const { data, error } = await db.auth.admin.createUser({
       email: acc.email,
       password,
@@ -200,6 +248,20 @@ for (const acc of ACCOUNTS) accounts.push(await seedAccount(acc));
 const adminId = accounts.find((a) => a.role === "admin").id;
 console.log("Akun staf siap.");
 
+// --fresh (khusus Hardhat lokal): blockchain lokal kosong lagi setiap node di-restart, sementara
+// Supabase masih menyimpan ijazah demo lama. Hapus HANYA ijazah DEMO-* lalu terbitkan ulang.
+if (process.argv.includes("--fresh") && !ACCOUNTS_ONLY) {
+  if (chain.id !== 31337 && !isTenderly()) {
+    console.error("--fresh hanya untuk jaringan uji: Hardhat lokal (31337) atau Tenderly.");
+    process.exit(1);
+  }
+  const serials = DIPLOMAS.map((d) => d.serial);
+  const { error: delError } = await db.from("diplomas").delete().in("serial_number", serials);
+  if (delError) throw new Error(`Gagal menghapus ijazah demo lama: ${delError.message}`);
+  await db.storage.from("diplomas").remove(serials.map((s) => `demo/${s}.pdf`));
+  console.log(`--fresh: ${serials.length} ijazah demo lama dihapus dari Supabase.`);
+}
+
 if (ACCOUNTS_ONLY) {
   console.log("Mode --accounts-only: ijazah demo dilewati (butuh env blockchain).");
 } else {
@@ -208,9 +270,17 @@ if (ACCOUNTS_ONLY) {
   console.log(`\nPDF ijazah asli di ${OUT_DIR}, ${cases.length} file uji di ${OUT_DIR}\\uji`);
   console.log("Jalankan pengujian: npm run verify:demo");
 }
-console.log("\n=== Login demo (simpan sekarang, tidak ditampilkan lagi) ===");
-for (const a of accounts) console.log(`${a.role.padEnd(6)}  ${a.email}  ${a.password}`);
-console.log(
-  "\nLogin pertama meminta pendaftaran MFA (scan QR dengan aplikasi authenticator).\n" +
-    "Siapa pun yang login pertama kali akan memegang MFA akun itu: jangan bagikan kata sandi ini.",
-);
+console.log("\n=== Login demo ===");
+for (const a of accounts) {
+  console.log(`${a.role.padEnd(6)}  ${a.email}  ${a.password ?? "(kata sandi tidak diubah)"}`);
+}
+if (accounts.some((a) => a.password)) {
+  console.log(
+    "\nSimpan kata sandi di atas sekarang; tidak ditampilkan lagi.\n" +
+      "Login pertama meminta pendaftaran MFA (scan QR dengan aplikasi authenticator).\n" +
+      "Siapa pun yang login pertama kali akan memegang MFA akun itu: jangan bagikan kata sandi ini.",
+  );
+} else {
+  console.log("\nLupa kata sandi? Jalankan: npm run seed:demo -- --accounts-only --reset-passwords");
+}
+} // akhir runFull()

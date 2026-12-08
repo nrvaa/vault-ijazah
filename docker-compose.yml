@@ -1,0 +1,245 @@
+# =============================================================================
+# Vault Ijazah Digital — stack lokal / staging (3 tier, 7 container)
+#
+#   Tier frontend : frontend  (Next.js — halaman)
+#   Tier backend  : backend   (Next.js — /api/*)
+#   Tier database : db, auth, rest, storage, kong  (Supabase self-host)
+#   + db-migrate  : job sekali jalan (menerapkan supabase/migrations lalu berhenti)
+#
+# Satu pintu masuk: Kong di http://vault.localhost:8000
+#   /api/*, /auth/signout             -> backend
+#   /auth/v1, /rest/v1, /storage/v1   -> Supabase (auth, rest, storage)
+#   selain itu                        -> frontend
+#
+# Jalankan:
+#   npm run docker:env    (sekali, membuat .env.docker berisi secret acak)
+#   npm run docker:up
+#
+# Production tetap di Vercel + Supabase cloud; file ini tidak dipakai di sana.
+# =============================================================================
+
+name: vault-ijazah
+
+# Image aplikasi yang sama dipakai frontend & backend; perannya ditentukan routing Kong.
+x-app: &app
+  build:
+    context: .
+    args:
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?jalankan npm run docker:env dulu}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?jalankan npm run docker:env dulu}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?jalankan npm run docker:env dulu}
+  image: vault-ijazah-app:local
+  restart: unless-stopped
+  # Hanya variabel yang dibutuhkan aplikasi (tanpa password database / JWT secret).
+  environment:
+    NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+    NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+    SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+    RPC_URL: ${RPC_URL:-http://host.docker.internal:8545}
+    CHAIN_ID: ${CHAIN_ID:-31337}
+    DIPLOMA_REGISTRY_ADDRESS: ${DIPLOMA_REGISTRY_ADDRESS:-}
+    ISSUER_RELAYER_PRIVATE_KEY: ${ISSUER_RELAYER_PRIVATE_KEY:-}
+    MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-10485760}
+    RATE_LIMIT_VERIFY_MAX: ${RATE_LIMIT_VERIFY_MAX:-30}
+    RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+  # Agar RPC di komputer host (mis. Hardhat node) bisa dijangkau dari container.
+  extra_hosts:
+    - host.docker.internal:host-gateway
+  read_only: true
+  tmpfs:
+    - /tmp
+    - /app/.next/cache:uid=1000,gid=1000
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  networks: [app]
+  depends_on:
+    db-migrate:
+      condition: service_completed_successfully
+
+services:
+  # ---------------------------------------------------------------------------
+  # Tier frontend & backend
+  # ---------------------------------------------------------------------------
+  frontend:
+    <<: *app
+
+  backend:
+    <<: *app
+
+  # ---------------------------------------------------------------------------
+  # Tier database (Supabase self-host)
+  # ---------------------------------------------------------------------------
+  db:
+    image: supabase/postgres:15.8.1.060
+    restart: unless-stopped
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_min_messages=fatal"]
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?jalankan npm run docker:env dulu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?jalankan npm run docker:env dulu}
+      JWT_EXP: 3600
+    volumes:
+      - ./docker/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - ./docker/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [data]
+
+  auth:
+    image: supabase/gotrue:v2.177.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_SITE_URL: ${NEXT_PUBLIC_APP_URL}
+      GOTRUE_URI_ALLOW_LIST: ""
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      # Tidak ada server email di lokal: akun langsung terkonfirmasi.
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_PASSWORD_MIN_LENGTH: 12
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:9999/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [data]
+
+  rest:
+    image: postgrest/postgrest:v12.2.12
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public,storage,graphql_public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: 3600
+    networks: [data]
+
+  storage:
+    image: supabase/storage-api:v1.25.7
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      rest:
+        condition: service_started
+    environment:
+      ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      POSTGREST_URL: http://rest:3000
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      FILE_SIZE_LIMIT: 52428800
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: stub
+      REGION: stub
+      GLOBAL_S3_BUCKET: stub
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - storage-data:/var/lib/storage
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:5000/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [data]
+
+  # Gateway: satu-satunya container yang membuka port ke host (hanya 127.0.0.1).
+  kong:
+    image: kong:2.8.1
+    restart: unless-stopped
+    depends_on:
+      auth:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_started
+    ports:
+      - 127.0.0.1:8000:8000
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /home/kong/kong.yml
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_PLUGINS: key-auth,acl
+      KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
+      KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
+      SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+    # Isi kunci API ke template kong.yml saat container start.
+    entrypoint: bash -c 'eval "echo \"$$(cat ~/temp.yml)\"" > ~/kong.yml && /docker-entrypoint.sh kong docker-start'
+    volumes:
+      - ./docker/kong/kong.yml:/home/kong/temp.yml:ro
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      data: {}
+      app:
+        # Browser dan container memakai URL yang sama (vault.localhost:8000),
+        # sehingga nama cookie sesi Supabase konsisten di keduanya.
+        aliases: [vault.localhost]
+
+  # Job sekali jalan: terapkan supabase/migrations/*.sql yang belum pernah dijalankan.
+  db-migrate:
+    image: supabase/postgres:15.8.1.060
+    restart: "no"
+    depends_on:
+      auth:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    entrypoint: ["bash", "/scripts/migrate.sh"]
+    volumes:
+      - ./docker/db/migrate.sh:/scripts/migrate.sh:ro
+      - ./supabase/migrations:/migrations:ro
+      - ./supabase/seed.sql:/seed.sql:ro
+    networks: [data]
+
+networks:
+  # frontend/backend hanya bisa menjangkau Kong, tidak bisa langsung ke database.
+  app: {}
+  data: {}
+
+volumes:
+  db-data: {}
+  storage-data: {}

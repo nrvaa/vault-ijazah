@@ -32,6 +32,16 @@ const config: HardhatUserConfig = {
           },
         }
       : {}),
+    // Tenderly Virtual TestNet: blockchain uji ter-hosting tanpa faucet (saldo diisi lewat Admin RPC).
+    // Deploy memakai Public RPC (transaksi tetap ditandatangani kunci deployer).
+    ...(process.env.TENDERLY_PUBLIC_RPC_URL
+      ? {
+          tenderly: {
+            url: process.env.TENDERLY_PUBLIC_RPC_URL,
+            accounts: deployerKey ? [deployerKey] : [],
+          },
+        }
+      : {}),
   },
 };
 

@@ -1,0 +1,4 @@
+# File yang dijalankan di container Linux harus memakai akhir baris LF.
+*.sh text eol=lf
+docker/** text eol=lf
+supabase/** text eol=lf

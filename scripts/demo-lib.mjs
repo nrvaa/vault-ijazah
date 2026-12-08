@@ -146,10 +146,14 @@ export function requireEnv(keys) {
   }
 }
 
+/** true bila RPC_URL menunjuk ke Tenderly Virtual TestNet (jaringan uji ter-hosting). */
+export const isTenderly = () =>
+  Boolean(process.env.TENDERLY_PUBLIC_RPC_URL) && process.env.RPC_URL === process.env.TENDERLY_PUBLIC_RPC_URL;
+
 export function makeChain() {
   const id = Number(process.env.CHAIN_ID);
-  if (!ALLOWED_CHAINS.has(id)) {
-    console.error(`Script demo hanya untuk Hardhat (31337) atau Base Sepolia (84532). CHAIN_ID=${id} ditolak.`);
+  if (!ALLOWED_CHAINS.has(id) && !isTenderly()) {
+    console.error(`Script demo hanya untuk Hardhat (31337), Base Sepolia (84532), atau Tenderly. CHAIN_ID=${id} ditolak.`);
     process.exit(1);
   }
   const chain =

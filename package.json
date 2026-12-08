@@ -20,7 +20,16 @@
     "keys:generate": "node scripts/generate-keys.mjs",
     "seed:demo": "node scripts/seed-demo.mjs",
     "verify:demo": "node scripts/verify-demo.mjs",
-    "audit:deps": "npm audit --omit=dev --audit-level=high"
+    "demo:local": "hardhat run scripts/deploy.ts --network localhost && node scripts/seed-demo.mjs --chain-only",
+    "chain:fund:tenderly": "node scripts/fund-tenderly.mjs",
+    "chain:deploy:tenderly": "hardhat run scripts/deploy.ts --network tenderly",
+    "demo:tenderly": "node scripts/fund-tenderly.mjs && hardhat run scripts/deploy.ts --network tenderly && node scripts/seed-demo.mjs --fresh",
+    "audit:deps": "npm audit --omit=dev --audit-level=high",
+    "docker:env": "node scripts/docker-env.mjs",
+    "docker:up": "docker compose --env-file .env.docker up -d --build",
+    "docker:down": "docker compose --env-file .env.docker down",
+    "docker:logs": "docker compose --env-file .env.docker logs -f",
+    "docker:reset": "docker compose --env-file .env.docker down -v"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

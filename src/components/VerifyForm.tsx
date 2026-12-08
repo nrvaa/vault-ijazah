@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { VerificationResult as Result } from "@/lib/chain/registry";
-import { FileUploadIcon } from "./Icons";
+import { PdfDropzone } from "./PdfDropzone";
 import { VerificationResult } from "./VerificationResult";
 
 async function sha256OfFile(file: File): Promise<string> {
@@ -19,14 +19,10 @@ export function VerifyForm() {
   const [loading, setLoading] = useState(false);
   const [serial, setSerial] = useState("");
 
-  async function onFile(file: File | undefined) {
-    if (!file) return;
+  // Format & ukuran file sudah divalidasi oleh PdfDropzone.
+  async function onFile(file: File) {
     setError(null);
     setResult(null);
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      setError("Pilih file PDF.");
-      return;
-    }
     setLoading(true);
     try {
       // Hash dihitung di browser; file tidak pernah diunggah ke server.
@@ -50,20 +46,11 @@ export function VerifyForm() {
   return (
     <div className="space-y-6">
       <div className="grid gap-6 md:grid-cols-2">
-        <label className="card flex cursor-pointer flex-col items-center justify-center gap-3 border-2 border-dashed text-center hover:border-brand-600">
-          <FileUploadIcon className="h-10 w-10 text-brand-600" />
-          <span className="font-semibold text-brand-900">Unggah PDF ijazah</span>
-          <span className="text-xs text-slate-500">
-            Hash SHA-256 dihitung di perangkat Anda. Dokumen tidak dikirim ke server.
-          </span>
-          <input
-            type="file"
-            accept="application/pdf,.pdf"
-            className="sr-only"
-            onChange={(e) => onFile(e.target.files?.[0])}
-            disabled={loading}
-          />
-        </label>
+        <PdfDropzone
+          onFile={onFile}
+          disabled={loading}
+          hint="Seret file ke sini atau klik untuk memilih. Hash SHA-256 dihitung di perangkat Anda; dokumen tidak dikirim ke server."
+        />
 
         <form
           className="card space-y-3"

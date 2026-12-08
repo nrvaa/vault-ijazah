@@ -165,6 +165,35 @@ npm run chain:deploy:testnet
 # lalu set RPC_URL=https://sepolia.base.org, CHAIN_ID=84532, DIPLOMA_REGISTRY_ADDRESS=<hasil>
 ```
 
+### Menjalankan dengan Docker Compose (3 tier)
+
+Seluruh stack berjalan di Docker, termasuk Supabase self-host. Production tetap di Vercel + Supabase cloud.
+
+| Tier | Container | Fungsi |
+|---|---|---|
+| Frontend | `frontend` | Next.js: halaman |
+| Backend | `backend` | Next.js: `/api/*` dan `/auth/signout` |
+| Database | `db`, `auth`, `rest`, `storage`, `kong` | Postgres, Supabase Auth (MFA), PostgREST, Storage, gateway |
+
+`db-migrate` adalah job sekali jalan yang menerapkan `supabase/migrations` lalu berhenti.
+Hanya Kong yang membuka port (127.0.0.1:8000). `frontend` dan `backend` tidak bisa menjangkau database secara langsung.
+
+```bash
+npm run docker:env     # sekali: buat .env.docker (secret acak + setelan blockchain dari .env.local)
+npm run docker:up      # build & jalankan
+# buka http://vault.localhost:8000
+npm run docker:logs    # lihat log
+npm run docker:down    # hentikan (data tetap ada)
+npm run docker:reset   # hentikan + hapus data
+```
+
+Akun yang didaftarkan lewat `/login` belum punya peran. Beri peran lewat database:
+
+```bash
+docker compose --env-file .env.docker exec db psql -U postgres -c \
+  "update public.profiles set role = 'admin' where email = '<email>';"
+```
+
 ### Perintah lain
 
 | Perintah | Fungsi |

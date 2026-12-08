@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { PdfDropzone } from "./PdfDropzone";
 
 type Issued = { txHash: string; explorerUrl: string | null; verifyUrl: string; qr: string };
 
@@ -34,11 +35,9 @@ export function IssueForm() {
       <Field name="studentName" label="Nama mahasiswa" required />
       <Field name="program" label="Program studi" placeholder="S1 Informatika" required />
       <Field name="graduationDate" label="Tanggal lulus" type="date" required />
-      <div>
-        <label className="label" htmlFor="file">
-          File PDF ijazah
-        </label>
-        <input id="file" name="file" type="file" accept="application/pdf" className="input" required />
+      <div className="sm:col-span-2">
+        <span className="label">File PDF ijazah</span>
+        <PdfDropzone name="file" required disabled={busy} size="compact" title="Seret PDF ijazah ke sini" hint="atau klik untuk memilih file (maks. 10 MB)" />
       </div>
 
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 sm:col-span-2">{error}</p>}

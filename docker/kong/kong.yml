@@ -1,0 +1,71 @@
+_format_version: '2.1'
+_transform: true
+
+# Template: $SUPABASE_ANON_KEY dan $SUPABASE_SERVICE_KEY diisi saat container start
+# (lihat entrypoint service kong di docker-compose.yml). Jangan isi kunci di file ini.
+
+consumers:
+  - username: anon
+    keyauth_credentials:
+      - key: $SUPABASE_ANON_KEY
+  - username: service_role
+    keyauth_credentials:
+      - key: $SUPABASE_SERVICE_KEY
+
+acls:
+  - consumer: anon
+    group: anon
+  - consumer: service_role
+    group: admin
+
+services:
+  # --- Supabase -----------------------------------------------------------------
+  - name: auth-v1
+    url: http://auth:9999/
+    routes:
+      - name: auth-v1-all
+        strip_path: true
+        paths: [/auth/v1/]
+    plugins:
+      - name: key-auth
+        config: { hide_credentials: false }
+      - name: acl
+        config: { hide_groups_header: true, allow: [admin, anon] }
+
+  - name: rest-v1
+    url: http://rest:3000/
+    routes:
+      - name: rest-v1-all
+        strip_path: true
+        paths: [/rest/v1/]
+    plugins:
+      - name: key-auth
+        config: { hide_credentials: true }
+      - name: acl
+        config: { hide_groups_header: true, allow: [admin, anon] }
+
+  # Tanpa key-auth: signed URL unduhan dibuka langsung oleh browser.
+  # Bucket "diplomas" privat; akses tetap dicek oleh storage-api (JWT / token signed URL).
+  - name: storage-v1
+    url: http://storage:5000/
+    routes:
+      - name: storage-v1-all
+        strip_path: true
+        paths: [/storage/v1/]
+
+  # --- Aplikasi -----------------------------------------------------------------
+  - name: app-backend
+    url: http://backend:3000
+    routes:
+      - name: app-backend
+        strip_path: false
+        preserve_host: true
+        paths: [/api/, /auth/signout]
+
+  - name: app-frontend
+    url: http://frontend:3000
+    routes:
+      - name: app-frontend
+        strip_path: false
+        preserve_host: true
+        paths: [/]
