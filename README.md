@@ -174,9 +174,10 @@ Seluruh stack berjalan di Docker, termasuk Supabase self-host. Production tetap 
 | Frontend | `frontend` | Next.js: halaman |
 | Backend | `backend` | Next.js: `/api/*` dan `/auth/signout` |
 | Database | `db`, `auth`, `rest`, `storage`, `kong` | Postgres, Supabase Auth (MFA), PostgREST, Storage, gateway |
+| Observabilitas | `loki`, `alloy`, `grafana` | Log terpusat, dashboard keamanan, alert ke Discord ([docs/monitoring-logging.md](docs/monitoring-logging.md)) |
 
 `db-migrate` adalah job sekali jalan yang menerapkan `supabase/migrations` lalu berhenti.
-Hanya Kong yang membuka port (127.0.0.1:8000). `frontend` dan `backend` tidak bisa menjangkau database secara langsung.
+Hanya Kong yang membuka port (127.0.0.1:8000), ditambah Grafana di 127.0.0.1:3001 untuk operator. `frontend` dan `backend` tidak bisa menjangkau database secara langsung. Kong membatasi request per IP (rate limiting).
 
 ```bash
 npm run docker:env     # sekali: buat .env.docker (secret acak + setelan blockchain dari .env.local)
@@ -202,6 +203,8 @@ docker compose --env-file .env.docker exec db psql -U postgres -c \
 | `npm run contracts:abi` | Kompilasi & ekspor ulang ABI |
 | `npm run typecheck` | Type check aplikasi + kode Hardhat |
 | `npm run audit:deps` | Pemindaian kerentanan dependensi |
+| `npm run secrets:scan` | Pindai secret di perubahan staged (juga berjalan otomatis sebagai pre-commit hook) |
+| `npm run dast:local` | OWASP ZAP baseline ke stack Docker, laporan di `reports/dast-local/` |
 
 ---
 
@@ -234,9 +237,18 @@ Setiap *push* dan *pull request* ke `main` menjalankan job paralel berikut. Pipe
 | Secrets | Gitleaks (seluruh riwayat) | Secret terdeteksi |
 | Container | Docker build + Trivy image, lalu push ke GHCR | CVE HIGH/CRITICAL yang sudah ada perbaikannya |
 | IaC | Checkov (Dockerfile + GitHub Actions) | Ada pemeriksaan yang gagal |
+| DAST | OWASP ZAP baseline terhadap container aplikasi | Aturan FAIL di `.zap/rules.tsv` (CSP, COEP, clickjacking, dsb.) |
+| Image pihak ketiga | Trivy untuk semua image di `docker-compose.yml` | Tidak memblokir (laporan) |
 | **Security gate** | — | Salah satu job di atas gagal |
+| Deploy | Vercel CLI: deploy tanpa domain → health check → promote → health check | Health check gagal (rollback otomatis) |
 
-Image hanya di-push ke registry **setelah** lolos scan Trivy.
+Image hanya di-push ke registry **setelah** lolos scan Trivy. Production hanya di-deploy **setelah** Security gate lolos (`vercel.json` mematikan auto-deploy dari `main`).
+
+Workflow `uptime.yml` memeriksa `/api/health?deep=1` production setiap 15 menit dan mengirim alert ke Discord bila gagal.
+
+Secret juga dicegah sejak sebelum commit: `npm install` memasang pre-commit hook (`.githooks/pre-commit`) yang menjalankan Gitleaks atau pemindai pola bawaan.
+
+Dokumen terkait: [respon insiden](docs/incident-response.md), [monitoring & logging](docs/monitoring-logging.md), [keamanan jaringan & cloud](docs/network-cloud-security.md), [threat model](docs/threat-model.md).
 
 ---
 

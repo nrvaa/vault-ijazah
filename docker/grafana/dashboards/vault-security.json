@@ -1,0 +1,180 @@
+{
+  "uid": "vault-security",
+  "title": "Vault Ijazah - Keamanan & Audit",
+  "description": "Kejadian keamanan dari audit_logs dan log container (Loki).",
+  "tags": ["vault-ijazah", "security", "siem"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "30s",
+  "time": { "from": "now-24h", "to": "now" },
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Total kejadian",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "audit-pg" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "none", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "select count(*) as \"Kejadian\" from public.audit_logs where $__timeFilter(created_at)" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Critical",
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "audit-pg" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } }, "overrides": [] },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "select count(*) as \"Critical\" from public.audit_logs where level = 'critical' and $__timeFilter(created_at)" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Warning",
+      "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "audit-pg" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "background", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }] } }, "overrides": [] },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "select count(*) as \"Warning\" from public.audit_logs where level = 'warning' and $__timeFilter(created_at)" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Verifikasi tidak dikenal (indikasi palsu)",
+      "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "audit-pg" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 10 }] } }, "overrides": [] },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "select count(*) as \"NOT_FOUND\" from public.audit_logs where action = 'verify.not_found' and $__timeFilter(created_at)" }]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Ijazah diterbitkan",
+      "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "audit-pg" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "none", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "select count(*) as \"Terbit\" from public.audit_logs where action = 'diploma.issued' and $__timeFilter(created_at)" }]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Ijazah dicabut",
+      "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "audit-pg" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+      "fieldConfig": { "defaults": { "unit": "short", "thresholds": { "mode": "absolute", "steps": [{ "color": "text", "value": null }, { "color": "red", "value": 3 }] } }, "overrides": [] },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "select count(*) as \"Dicabut\" from public.audit_logs where action = 'diploma.revoked' and $__timeFilter(created_at)" }]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Kejadian per level",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "audit-pg" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 70, "stacking": { "mode": "normal" } } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "critical" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }] },
+          { "matcher": { "id": "byName", "options": "warning" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }] },
+          { "matcher": { "id": "byName", "options": "info" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "blue" } }] }
+        ]
+      },
+      "targets": [{ "refId": "A", "format": "time_series", "rawQuery": true, "editorMode": "code",
+        "rawSql": "select $__timeGroupAlias(created_at, $__interval, 0), level as metric, count(*) as value from public.audit_logs where $__timeFilter(created_at) group by 1, 2 order by 1" }]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Hasil verifikasi publik",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "audit-pg" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "drawStyle": "line", "fillOpacity": 10, "lineWidth": 2 } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "verify.not_found" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }] },
+          { "matcher": { "id": "byName", "options": "verify.rate_limited" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }] },
+          { "matcher": { "id": "byName", "options": "verify.valid" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }] }
+        ]
+      },
+      "targets": [{ "refId": "A", "format": "time_series", "rawQuery": true, "editorMode": "code",
+        "rawSql": "select $__timeGroupAlias(created_at, $__interval, 0), action as metric, count(*) as value from public.audit_logs where action like 'verify.%' and $__timeFilter(created_at) group by 1, 2 order by 1" }]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "IP dengan kejadian warning/critical terbanyak",
+      "gridPos": { "x": 0, "y": 12, "w": 8, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "audit-pg" },
+      "options": { "showHeader": true },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "select coalesce(ip, '-') as \"IP\", count(*) as \"Kejadian\", string_agg(distinct action, ', ') as \"Aksi\", max(created_at) as \"Terakhir\" from public.audit_logs where level in ('warning', 'critical') and $__timeFilter(created_at) group by 1 order by 2 desc limit 15" }]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Kejadian keamanan terbaru (warning & critical)",
+      "gridPos": { "x": 8, "y": 12, "w": 16, "h": 9 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "audit-pg" },
+      "options": { "showHeader": true, "sortBy": [{ "displayName": "Waktu", "desc": true }] },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Level" }, "properties": [
+            { "id": "custom.cellOptions", "value": { "type": "color-background" } },
+            { "id": "mappings", "value": [{ "type": "value", "options": { "critical": { "color": "red", "index": 0 }, "warning": { "color": "orange", "index": 1 } } }] }
+          ] }
+        ]
+      },
+      "targets": [{ "refId": "A", "format": "table", "rawQuery": true, "editorMode": "code",
+        "rawSql": "select created_at as \"Waktu\", level as \"Level\", action as \"Aksi\", ip as \"IP\", actor_id as \"Aktor\", target_id as \"Target\", metadata::text as \"Detail\" from public.audit_logs where level in ('warning', 'critical') and $__timeFilter(created_at) order by created_at desc limit 100" }]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Login gagal (GoTrue) dan respons 5xx (Kong)",
+      "gridPos": { "x": 0, "y": 21, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "bars", "fillOpacity": 60 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "login gagal", "expr": "sum(count_over_time({service=\"auth\"} |= \"/token\" | json | status = \"400\" [$__auto]))" },
+        { "refId": "B", "legendFormat": "5xx gateway", "expr": "sum(count_over_time({service=\"kong\"} |~ `HTTP/[0-9.]+\" 5[0-9]{2} ` [$__auto]))" }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Volume log per layanan",
+      "gridPos": { "x": 12, "y": 21, "w": 12, "h": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+      "fieldConfig": { "defaults": { "unit": "short", "custom": { "drawStyle": "line", "fillOpacity": 10 } }, "overrides": [] },
+      "targets": [{ "refId": "A", "legendFormat": "{{service}}", "expr": "sum by (service) (count_over_time({job=\"vault-ijazah\"} [$__auto]))" }]
+    },
+    {
+      "id": 13,
+      "type": "logs",
+      "title": "Log audit aplikasi (stdout JSON, semua layanan)",
+      "gridPos": { "x": 0, "y": 29, "w": 24, "h": 10 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending", "enableLogDetails": true },
+      "targets": [{ "refId": "A", "expr": "{job=\"vault-ijazah\", type=~\"audit|audit_error\"}" }]
+    }
+  ]
+}

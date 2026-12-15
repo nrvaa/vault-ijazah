@@ -49,3 +49,6 @@ demo-pdfs/
 # Log
 npm-debug.log*
 *.log
+
+# Laporan DAST lokal (npm run dast:local)
+reports/dast-local/

@@ -151,3 +151,9 @@ export function issueOnChain(serialKey: Hex, docHash: Hex) {
 export function revokeOnChain(serialKey: Hex) {
   return send("revoke", [serialKey] as const);
 }
+
+/** Health check: RPC bisa dijangkau dan kontrak benar-benar ada di alamat yang dikonfigurasi. */
+export async function registryReachable(): Promise<boolean> {
+  const code = await getPublicClient().getCode({ address: registryAddress() });
+  return !!code && code !== "0x";
+}

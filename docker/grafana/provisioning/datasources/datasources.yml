@@ -1,0 +1,29 @@
+# Sumber data Grafana. Nilai ${...} diisi dari environment container (docker-compose.yml).
+apiVersion: 1
+
+datasources:
+  # Jejak audit aplikasi (tabel audit_logs). Login memakai role baca-saja grafana_reader.
+  - name: Audit Logs
+    uid: audit-pg
+    type: grafana-postgresql-datasource
+    url: ${GRAFANA_DB_HOST}
+    user: ${GRAFANA_DB_USER}
+    isDefault: true
+    editable: false
+    jsonData:
+      database: postgres
+      sslmode: ${GRAFANA_DB_SSLMODE}
+      postgresVersion: 1500
+      timescaledb: false
+      maxOpenConns: 5
+    secureJsonData:
+      password: ${GRAFANA_DB_PASSWORD}
+
+  # Log semua container (dikirim Alloy).
+  - name: Loki
+    uid: loki
+    type: loki
+    url: http://loki:3100
+    editable: false
+    jsonData:
+      maxLines: 1000

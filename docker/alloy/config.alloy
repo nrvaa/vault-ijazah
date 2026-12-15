@@ -1,0 +1,61 @@
+// Grafana Alloy: mengumpulkan stdout/stderr SEMUA container stack vault-ijazah ke Loki.
+//
+// Sumber log keamanan yang terkumpul:
+//   - frontend/backend : baris JSON {"type":"audit", level, action, ip, ...} dari src/lib/audit.ts
+//   - auth (GoTrue)    : percobaan login, termasuk yang gagal (path /token, status 400)
+//   - kong             : access log gateway (status 4xx/5xx, IP klien)
+//   - db, rest, storage: error layanan
+//
+// Docker socket di-mount read-only. Catatan risiko ada di docs/monitoring-logging.md.
+
+discovery.docker "stack" {
+  host = "unix:///var/run/docker.sock"
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=vault-ijazah"]
+  }
+}
+
+discovery.relabel "stack" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "stream"
+  }
+}
+
+loki.source.docker "stack" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.stack.targets
+  relabel_rules = discovery.relabel.stack.rules
+  labels        = { job = "vault-ijazah" }
+  forward_to    = [loki.process.parse.receiver]
+}
+
+// Baris JSON: ambil "type" dan "level" sebagai label (kardinalitas rendah).
+// Baris non-JSON (mis. access log Kong) tetap diteruskan apa adanya.
+loki.process "parse" {
+  stage.json {
+    expressions = { level = "level", type = "type" }
+  }
+  stage.labels {
+    values = { level = "", type = "" }
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

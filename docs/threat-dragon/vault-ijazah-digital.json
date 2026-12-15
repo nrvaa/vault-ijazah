@@ -1,0 +1,2081 @@
+{
+  "version": "2.3.0",
+  "summary": {
+    "title": "Vault Ijazah Digital",
+    "owner": "Tim DevSecOps Vault Ijazah Digital",
+    "description": "Threat model aplikasi penerbitan dan verifikasi ijazah digital berbasis blockchain. Mencakup stack Docker Compose 3 tier (frontend, backend, Supabase self-host di belakang Kong) dan smart contract DiplomaRegistry. Semua data ijazah fiktif.",
+    "id": 0
+  },
+  "detail": {
+    "configuration": {
+      "renderMarkdown": true
+    },
+    "contributors": [],
+    "diagrams": [
+      {
+        "id": 0,
+        "title": "Diagram data flow - stack Docker 3 tier",
+        "diagramType": "STRIDE",
+        "placeholder": "Aliran data dari verifier dan staf melalui Kong ke tier aplikasi, tier database, dan blockchain.",
+        "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+        "version": "2.3.0",
+        "cells": [
+          {
+            "position": {
+              "x": 20,
+              "y": 40
+            },
+            "size": {
+              "width": 220,
+              "height": 460
+            },
+            "attrs": {
+              "label": {
+                "text": "Internet (tidak tepercaya)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "id": "4493e85c-ddba-4fea-abfd-3d19a42de646",
+            "zIndex": -1,
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Internet (tidak tepercaya)",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 280,
+              "y": 220
+            },
+            "size": {
+              "width": 190,
+              "height": 180
+            },
+            "attrs": {
+              "label": {
+                "text": "Gateway (127.0.0.1:8000)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "id": "4f655d66-12ca-4d30-aea4-eba8988eead6",
+            "zIndex": -1,
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Gateway (127.0.0.1:8000)",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 510,
+              "y": 40
+            },
+            "size": {
+              "width": 260,
+              "height": 600
+            },
+            "attrs": {
+              "label": {
+                "text": "Jaringan app: tier frontend & backend"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "id": "b449c962-9149-49b8-a174-f178bd3520c6",
+            "zIndex": -1,
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Jaringan app: tier frontend & backend",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 880,
+              "y": 40
+            },
+            "size": {
+              "width": 470,
+              "height": 600
+            },
+            "attrs": {
+              "label": {
+                "text": "Jaringan data: tier database"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "id": "d901370f-64e9-4726-a63a-f54059d3c90d",
+            "zIndex": -1,
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Jaringan data: tier database",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 20,
+              "y": 540
+            },
+            "size": {
+              "width": 470,
+              "height": 220
+            },
+            "attrs": {
+              "label": {
+                "text": "Blockchain publik (EVM)"
+              }
+            },
+            "visible": true,
+            "shape": "trust-boundary-box",
+            "id": "81cebd2a-7044-4226-a242-0c3f818697ba",
+            "zIndex": -1,
+            "data": {
+              "type": "tm.BoundaryBox",
+              "name": "Blockchain publik (EVM)",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 50,
+              "y": 90
+            },
+            "size": {
+              "width": 160,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "Verifier\n(publik / HRD)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 10,
+            "id": "77a00c3b-d9a5-4e88-ac0a-45ebe5b8b326",
+            "data": {
+              "name": "Verifier\n(publik / HRD)",
+              "description": "Siapa pun yang mengecek keaslian ijazah tanpa login.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Actor",
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 50,
+              "y": 360
+            },
+            "size": {
+              "width": 160,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "Staf kampus\n(Admin / Issuer)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 11,
+            "id": "1f3ac69a-86ea-477d-a67b-4bd407d3dd15",
+            "data": {
+              "name": "Staf kampus\n(Admin / Issuer)",
+              "description": "Pejabat dan staf akademik yang menerbitkan dan mencabut ijazah. Wajib login dengan MFA TOTP.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "69b53985-b038-4e68-ac6b-a70f217da7dd",
+                  "title": "Kredensial staf dicuri lewat phishing",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Penyerang memperoleh email dan kata sandi staf lalu mencoba masuk ke dasbor penerbitan.",
+                  "mitigation": "MFA TOTP wajib (AAL2) di middleware, requireRole(), dan RLS (app_is_mfa()). Kata sandi minimal 12 karakter. Akun baru tanpa peran (deny by default).",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 1,
+                  "score": ""
+                },
+                {
+                  "id": "10009e2b-8511-4c80-ae95-9522121d0574",
+                  "title": "Staf menyangkal telah menerbitkan atau mencabut ijazah",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Repudiation",
+                  "description": "Staf yang menerbitkan ijazah bermasalah mengaku tidak pernah melakukannya.",
+                  "mitigation": "Event DiplomaIssued/DiplomaRevoked di blockchain ditambah audit_logs berisi actor_id, IP, dan waktu untuk setiap penerbitan, unduhan, dan pencabutan.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 2,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": false,
+              "type": "tm.Actor",
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 320,
+              "y": 255
+            },
+            "size": {
+              "width": 110,
+              "height": 110
+            },
+            "attrs": {
+              "text": {
+                "text": "Kong\nAPI Gateway"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 12,
+            "id": "3c447b78-86f5-4d40-a157-fd6dc3491f90",
+            "data": {
+              "name": "Kong\nAPI Gateway",
+              "description": "Satu-satunya pintu masuk. Meneruskan /api/* ke backend, /auth/v1, /rest/v1, /storage/v1 ke Supabase, dan sisanya ke frontend.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "29b38dd3-b414-4e8d-ac43-430a897d0d34",
+                  "title": "API Supabase dipanggil tanpa kunci",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Klien memanggil /auth/v1 atau /rest/v1 langsung tanpa apikey yang sah.",
+                  "mitigation": "Plugin key-auth dan ACL di Kong. Diuji: /rest/v1 tanpa apikey dijawab 401.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 3,
+                  "score": ""
+                },
+                {
+                  "id": "b5bd61da-fd7a-46c7-a546-595c79217bc4",
+                  "title": "Layanan internal terekspos ke jaringan host",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Port database, Auth, atau Storage terbuka dan bisa diakses tanpa melewati gateway.",
+                  "mitigation": "Hanya Kong yang memetakan port, dan hanya ke 127.0.0.1:8000. Container lain tidak membuka port ke host.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 4,
+                  "score": ""
+                },
+                {
+                  "id": "bc20215f-6ad6-46d1-af8b-6d8075dee676",
+                  "title": "Banjir request ke gateway",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Denial of service",
+                  "description": "Penyerang membanjiri gateway sehingga semua layanan di belakangnya ikut lambat.",
+                  "mitigation": "Plugin rate-limiting Kong: /api/verify 60/menit/IP, /api/* 120/menit/IP, /auth/v1/* 30/menit dan 300/jam per IP, ditambah rate limit di aplikasi. Production: Vercel Firewall (docs/network-cloud-security.md). Alert Grafana \"Rate limit verifikasi sering terpicu\". Diuji 15 Des 2026: header X-RateLimit-Limit-Minute: 60 tampil, 40 request/menit menghasilkan 429.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 5,
+                  "score": ""
+                },
+                {
+                  "id": "f039dba8-7028-4530-a992-21dd993fef87",
+                  "title": "Image Kong 2.8.1 versi lama belum dipindai",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Elevation of privilege",
+                  "description": "Image gateway dan layanan Supabase lain belum masuk pemindaian Trivy, sehingga CVE pada image tidak terdeteksi.",
+                  "mitigation": "Job CI thirdparty-images memindai semua image di docker-compose.yml (termasuk kong:2.8.1) dengan Trivy setiap pipeline dan jadwal mingguan. Header versi Kong disembunyikan (KONG_HEADERS=off). Versi Kong tetap mengikuti template Supabase self-host; hanya dipakai di staging lokal.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 6,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": false,
+              "type": "tm.Process",
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 585,
+              "y": 80
+            },
+            "size": {
+              "width": 110,
+              "height": 110
+            },
+            "attrs": {
+              "text": {
+                "text": "Frontend\nNext.js"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 13,
+            "id": "a87eb52b-a348-4694-a357-ac71d7d46f1d",
+            "data": {
+              "name": "Frontend\nNext.js",
+              "description": "Halaman dan middleware: CSP nonce, penyegaran sesi, gate MFA untuk /issuer.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "9de74f31-bfbf-468c-aabd-7445a8358653",
+                  "title": "XSS mencuri sesi staf",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Elevation of privilege",
+                  "description": "Skrip berbahaya disisipkan ke halaman dan membaca token sesi.",
+                  "mitigation": "CSP berbasis nonce per request dengan strict-dynamic, object-src 'none', dan escaping bawaan React.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 7,
+                  "score": ""
+                },
+                {
+                  "id": "d43705cb-9981-412d-ac2b-a5b58b19ee01",
+                  "title": "Area /issuer diakses tanpa MFA",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Pengguna yang hanya punya kata sandi mencoba membuka dasbor penerbitan.",
+                  "mitigation": "Middleware memeriksa AAL2 dan gagal tertutup. Diuji: sesi tanpa MFA dialihkan ke /mfa.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 8,
+                  "score": ""
+                },
+                {
+                  "id": "8a5f5735-bd6e-40b5-a8c1-6bebc486240e",
+                  "title": "Halaman dibingkai situs lain (clickjacking)",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "type": "Tampering",
+                  "description": "Situs penyerang memuat halaman aplikasi di dalam iframe untuk mengecoh klik staf.",
+                  "mitigation": "frame-ancestors 'none' pada CSP dan X-Frame-Options: DENY.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 9,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": false,
+              "type": "tm.Process",
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 585,
+              "y": 290
+            },
+            "size": {
+              "width": 110,
+              "height": 110
+            },
+            "attrs": {
+              "text": {
+                "text": "Backend\nNext.js API"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 14,
+            "id": "76c7296f-29db-4d8c-a0fd-6c2428cbebaa",
+            "data": {
+              "name": "Backend\nNext.js API",
+              "description": "Route /api/*: penerbitan, pencabutan, unduhan, verifikasi. Memegang service role key dan kunci relayer.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "d7783c50-b1fb-405f-abd9-9c129e0b8be4",
+                  "title": "PDF berbahaya diunggah",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Staf (atau akun yang diambil alih) mengunggah PDF berisi JavaScript atau file tersemat.",
+                  "mitigation": "Validasi magic bytes %PDF-, ukuran maksimal 10 MB, penanda %%EOF, dan penolakan /JavaScript, /Launch, /EmbeddedFile, /RichMedia, /XFA (src/lib/security/file-validation.ts).",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 10,
+                  "score": ""
+                },
+                {
+                  "id": "e9c622c3-abb9-4fcc-a8f3-053f5739c2c1",
+                  "title": "CSRF pada API",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Elevation of privilege",
+                  "description": "Situs lain memicu request POST atas nama staf yang sedang login.",
+                  "mitigation": "Request non-GET wajib dari origin aplikasi sendiri. Diuji: POST dengan Origin asing dijawab 403.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 11,
+                  "score": ""
+                },
+                {
+                  "id": "aefd8502-d7bb-4ec1-a984-103b3fa7eec4",
+                  "title": "Issuer mencabut ijazah",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Elevation of privilege",
+                  "description": "Pengguna berperan issuer mencoba memakai fungsi khusus admin.",
+                  "mitigation": "Route revoke hanya untuk peran admin; peran dibaca dari tabel profiles di server, bukan dari klien.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 12,
+                  "score": ""
+                },
+                {
+                  "id": "6e42f2d3-b44f-4567-ac5c-9386ad6ad344",
+                  "title": "Banjir permintaan verifikasi",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Denial of service",
+                  "description": "Penyerang mengirim ribuan request ke /api/verify.",
+                  "mitigation": "Rate limit 30 request per menit per IP dan batas payload. Kejadian dicatat sebagai warning. Diuji: request ke-31 dijawab 429. Sisa risiko: limiter in-memory per instance.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 13,
+                  "score": ""
+                },
+                {
+                  "id": "2d4b1a39-8634-4fad-aa7b-eb5f2cf76ac1",
+                  "title": "Kerentanan ws pada dependensi viem",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Denial of service",
+                  "description": "ws 8.21.0 yang ikut lewat viem rentan terhadap memory exhaustion (GHSA-37g9-w4hg-h9qr). Ditemukan npm audit pada 15 Desember 2026.",
+                  "mitigation": "overrides ethers.ws 8.23.1 dan pembaruan lockfile. npm audit --omit=dev --audit-level=high lolos dengan 0 kerentanan (reports/after/npm-audit-prod-2026-12-15.json).",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 14,
+                  "score": ""
+                },
+                {
+                  "id": "2b94f213-54aa-4ebb-aa1f-37ee2ea734a1",
+                  "title": "Container backend dibobol lalu naik hak akses",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Elevation of privilege",
+                  "description": "Celah di aplikasi dipakai untuk mengendalikan container dan host.",
+                  "mitigation": "User non-root (uid 1000), cap_drop ALL, filesystem read-only, no-new-privileges, npm dihapus dari image.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 15,
+                  "score": ""
+                },
+                {
+                  "id": "43d24847-18b4-46bc-a66f-7b66e6ac24c9",
+                  "title": "Backend dibobol lalu mengakses database langsung",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Penyerang yang menguasai container aplikasi mencoba konek ke Postgres.",
+                  "mitigation": "Container aplikasi hanya ada di jaringan app. Diuji: koneksi frontend ke db:5432 gagal (EAI_AGAIN).",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 16,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": false,
+              "type": "tm.Process",
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 910,
+              "y": 70
+            },
+            "size": {
+              "width": 110,
+              "height": 110
+            },
+            "attrs": {
+              "text": {
+                "text": "Supabase Auth\n(GoTrue)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 15,
+            "id": "ec8ce0db-dc31-46db-a840-539b988b7005",
+            "data": {
+              "name": "Supabase Auth\n(GoTrue)",
+              "description": "Login, signup, MFA TOTP, penerbitan JWT.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "d289639d-0635-4800-a7be-110b2f527a76",
+                  "title": "Tebak kata sandi (brute force)",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Spoofing",
+                  "description": "Penyerang mencoba banyak kombinasi kata sandi untuk akun staf.",
+                  "mitigation": "Kata sandi minimal 12 karakter ditegakkan di server Auth (diuji: ditolak weak_password) dan MFA TOTP wajib untuk area staf.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 17,
+                  "score": ""
+                },
+                {
+                  "id": "33d7e1fb-404c-430b-abef-531b269ad910",
+                  "title": "Pendaftar baru langsung mendapat akses staf",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Elevation of privilege",
+                  "description": "Siapa pun bisa mendaftar lalu mencoba membuka dasbor.",
+                  "mitigation": "Profil baru dibuat tanpa peran (deny by default); peran hanya diberi admin.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 18,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": false,
+              "type": "tm.Process",
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 910,
+              "y": 250
+            },
+            "size": {
+              "width": 110,
+              "height": 110
+            },
+            "attrs": {
+              "text": {
+                "text": "PostgREST"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 16,
+            "id": "ef308b3d-bae5-48c8-a164-8847a0a09774",
+            "data": {
+              "name": "PostgREST",
+              "description": "REST API dari tabel Postgres; RLS berlaku untuk setiap query.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "75df2e05-e18c-47eb-ab3a-11bfa6a41a87",
+                  "title": "Kunci anon membaca data ijazah",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Kunci anon yang tertanam di browser dipakai untuk membaca tabel diplomas.",
+                  "mitigation": "RLS dan hak akses minimum: anon tidak punya hak, authenticated hanya SELECT setelah MFA. Diuji: permission denied for table diplomas.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 19,
+                  "score": ""
+                },
+                {
+                  "id": "3f909f24-d388-4394-a8d0-d6241dc32608",
+                  "title": "Pengguna mengubah data di database",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Pengguna yang login mencoba INSERT/UPDATE/DELETE lewat REST API.",
+                  "mitigation": "Tidak ada hak tulis untuk anon dan authenticated; semua penulisan lewat API server dengan service role setelah requireRole().",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 20,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": false,
+              "type": "tm.Process",
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 910,
+              "y": 480
+            },
+            "size": {
+              "width": 110,
+              "height": 110
+            },
+            "attrs": {
+              "text": {
+                "text": "Supabase\nStorage"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 17,
+            "id": "1f2f32b5-9f87-42fb-a841-da4de0a6fe5b",
+            "data": {
+              "name": "Supabase\nStorage",
+              "description": "Penyimpanan PDF ijazah di bucket privat diplomas.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "763718d9-c524-447f-ab66-0153d440e1a7",
+                  "title": "Akses langsung ke file PDF",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Penyerang menebak path file untuk mengunduh PDF ijazah orang lain.",
+                  "mitigation": "Bucket privat tanpa policy; unduhan hanya lewat signed URL berumur 60 detik setelah cek peran.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 21,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": false,
+              "type": "tm.Process",
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 50,
+              "y": 600
+            },
+            "size": {
+              "width": 110,
+              "height": 110
+            },
+            "attrs": {
+              "text": {
+                "text": "DiplomaRegistry\n(smart contract)"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 18,
+            "id": "cafc36cf-b31f-4eb2-afab-bcefaa6018d5",
+            "data": {
+              "name": "DiplomaRegistry\n(smart contract)",
+              "description": "Kontrak AccessControl: issue, revoke, getBySerial, getByHash.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "6f032901-cf10-4dc3-a412-c50409205af9",
+                  "title": "Pihak lain mencatat ijazah palsu ke kontrak",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Spoofing",
+                  "description": "Alamat selain relayer kampus memanggil issue() untuk mendaftarkan hash PDF palsu.",
+                  "mitigation": "Hanya pemegang ISSUER_ROLE yang bisa memanggil issue/revoke (OpenZeppelin AccessControl). Diuji di unit test.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 22,
+                  "score": ""
+                },
+                {
+                  "id": "4202348a-6ef0-4baf-aae3-2e3798c32796",
+                  "title": "Kunci relayer bocor",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Elevation of privilege",
+                  "description": "Penyerang memakai kunci relayer untuk menerbitkan ijazah palsu.",
+                  "mitigation": "Admin mencabut ISSUER_ROLE dari alamat lama; relayer tidak bisa memberi peran. Diuji: 2 test 'Respon insiden' lolos.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 23,
+                  "score": ""
+                },
+                {
+                  "id": "4d7a42bc-894a-457f-a988-a382f4cd0c8d",
+                  "title": "Admin kontrak hanya satu dompet",
+                  "status": "Open",
+                  "severity": "Medium",
+                  "type": "Elevation of privilege",
+                  "description": "Bila dompet admin bocor, penyerang bisa memberi ISSUER_ROLE ke dirinya sendiri.",
+                  "mitigation": "Risiko diterima untuk demo testnet. Rencana production: Safe multisig sebagai DEFAULT_ADMIN_ROLE.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 24,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": true,
+              "type": "tm.Process",
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 1130,
+              "y": 260
+            },
+            "size": {
+              "width": 200,
+              "height": 90
+            },
+            "attrs": {
+              "text": {
+                "text": "Postgres\n(profiles, diplomas,\naudit_logs)"
+              },
+              "topLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 19,
+            "id": "f32347d1-5186-462c-aef8-6ba488dbfaff",
+            "data": {
+              "name": "Postgres\n(profiles, diplomas,\naudit_logs)",
+              "description": "Metadata ijazah fiktif, akun staf, dan jejak audit.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "5dd3143d-1bc8-47c7-a036-732c07c86f3e",
+                  "title": "Data ijazah di database diubah",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Tampering",
+                  "description": "Orang dalam atau penyerang mengubah nama atau status ijazah di database.",
+                  "mitigation": "Hasil verifikasi hanya bergantung pada hash on-chain; database hanya katalog. Diuji lewat skenario Uji C (docs/skenario-uji-blockchain.md).",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 25,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": false,
+              "type": "tm.Store",
+              "isALog": true,
+              "storesCredentials": true,
+              "isEncrypted": false,
+              "isSigned": false
+            }
+          },
+          {
+            "position": {
+              "x": 1130,
+              "y": 490
+            },
+            "size": {
+              "width": 200,
+              "height": 90
+            },
+            "attrs": {
+              "text": {
+                "text": "Volume PDF\n(bucket diplomas)"
+              },
+              "topLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 20,
+            "id": "8baf6e8b-1d40-4742-afb4-8b4e780584d3",
+            "data": {
+              "name": "Volume PDF\n(bucket diplomas)",
+              "description": "File PDF ijazah asli.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "f5dcf3fd-603b-414c-a159-1dcc0df66d82",
+                  "title": "File PDF tidak dienkripsi di stack lokal",
+                  "status": "Accepted",
+                  "severity": "Low",
+                  "type": "Information disclosure",
+                  "description": "Volume Docker storage-data menyimpan PDF tanpa enkripsi.",
+                  "mitigation": "Diterima karena data fiktif dan stack hanya untuk staging lokal; production memakai Supabase Storage yang terenkripsi at rest.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 26,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": false,
+              "type": "tm.Store",
+              "isALog": false,
+              "storesCredentials": false,
+              "isEncrypted": false,
+              "isSigned": false
+            }
+          },
+          {
+            "position": {
+              "x": 540,
+              "y": 520
+            },
+            "size": {
+              "width": 200,
+              "height": 90
+            },
+            "attrs": {
+              "text": {
+                "text": "Secret env\n(service role,\nkunci relayer)"
+              },
+              "topLine": {
+                "stroke": "red",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "red",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 21,
+            "id": "a8bc12e6-4dbe-4e61-a2bc-389c6bac0679",
+            "data": {
+              "name": "Secret env\n(service role,\nkunci relayer)",
+              "description": "Variabel lingkungan server: SUPABASE_SERVICE_ROLE_KEY dan ISSUER_RELAYER_PRIVATE_KEY.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "534d5b05-20bc-46e1-a128-d3c813851078",
+                  "title": "Secret bocor di repositori atau image",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Secret ikut ter-commit atau ikut ter-copy ke image Docker.",
+                  "mitigation": ".env.* di .gitignore dan .dockerignore, Gitleaks memindai seluruh riwayat git di CI, secret Docker dibuat acak oleh scripts/docker-env.mjs. Container aplikasi tidak menerima password database atau JWT secret.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 27,
+                  "score": ""
+                },
+                {
+                  "id": "830465f2-a383-4524-a27f-000a4d6af3f1",
+                  "title": "Kunci relayer disimpan di environment server",
+                  "status": "Open",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Kunci privat relayer ada di env server sehingga ikut bocor bila server dibobol.",
+                  "mitigation": "Risiko tersisa: testnet, saldo kecil, dan peran bisa dicabut seketika. Rencana production: KMS.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 28,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": true,
+              "type": "tm.Store",
+              "isALog": false,
+              "storesCredentials": true,
+              "isEncrypted": false,
+              "isSigned": false
+            }
+          },
+          {
+            "position": {
+              "x": 270,
+              "y": 610
+            },
+            "size": {
+              "width": 200,
+              "height": 90
+            },
+            "attrs": {
+              "text": {
+                "text": "Ledger blockchain\n(hash + status)"
+              },
+              "topLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 22,
+            "id": "5b1cbc34-5e92-42d4-aaef-944d06d9b427",
+            "data": {
+              "name": "Ledger blockchain\n(hash + status)",
+              "description": "Hash SHA-256 PDF, keccak256(nomor seri), waktu terbit dan cabut.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "a188dcad-8c91-4434-af66-e404f6607a42",
+                  "title": "PDF ijazah diedit lalu diajukan sebagai asli",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Tampering",
+                  "description": "Pemalsu mengubah nama, NIM, atau tanggal pada PDF asli.",
+                  "mitigation": "Hash SHA-256 file dibandingkan dengan hash on-chain. Diuji: 8 file uji termasuk U07 (perubahan tak terlihat) menghasilkan TIDAK DITEMUKAN.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 29,
+                  "score": ""
+                },
+                {
+                  "id": "88c76c24-615c-43e9-acef-80b534bacc87",
+                  "title": "Data pribadi tertulis permanen di blockchain",
+                  "status": "Mitigated",
+                  "severity": "High",
+                  "type": "Information disclosure",
+                  "description": "Nama atau NIM ikut tercatat di blockchain publik yang tidak bisa dihapus.",
+                  "mitigation": "Hanya hash, keccak256(serial), dan waktu yang ditulis on-chain (data minimization).",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 30,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": false,
+              "type": "tm.Store",
+              "isALog": false,
+              "storesCredentials": false,
+              "isEncrypted": false,
+              "isSigned": true
+            }
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 23,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "HTTPS: halaman dan hash PDF",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "HTTPS: halaman dan hash PDF",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "7c58a1a2-7364-42fe-ab48-1979c4934461",
+                  "title": "PDF milik verifier dikirim ke server",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Dokumen pribadi pelamar ikut terkirim dan tersimpan di server pihak kampus.",
+                  "mitigation": "Hash dihitung di browser; hanya hash yang dikirim ke /api/verify.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 31,
+                  "score": ""
+                },
+                {
+                  "id": "579347d5-987a-4959-a1c8-7046b4304558",
+                  "title": "Lalu lintas disadap",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "type": "Information disclosure",
+                  "description": "Request verifikasi atau login disadap di jaringan publik.",
+                  "mitigation": "Production: HTTPS wajib, HSTS preload, upgrade-insecure-requests. Stack Docker hanya terikat ke 127.0.0.1.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 32,
+                  "score": ""
+                }
+              ],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "protocol": "HTTPS"
+            },
+            "id": "ee1387f9-13eb-4687-a764-bafc69ae7c6d",
+            "source": {
+              "cell": "77a00c3b-d9a5-4e88-ac0a-45ebe5b8b326"
+            },
+            "target": {
+              "cell": "3c447b78-86f5-4d40-a157-fd6dc3491f90"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 24,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "HTTPS: login, unggah PDF",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "HTTPS: login, unggah PDF",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "protocol": "HTTPS"
+            },
+            "id": "2a1ddea5-e401-45cd-ac78-085d9c7aa674",
+            "source": {
+              "cell": "1f3ac69a-86ea-477d-a67b-4bd407d3dd15"
+            },
+            "target": {
+              "cell": "3c447b78-86f5-4d40-a157-fd6dc3491f90"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 25,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "halaman",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "halaman",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "HTTP"
+            },
+            "id": "00eeff4a-20bd-43c7-a939-357a3a45344d",
+            "source": {
+              "cell": "3c447b78-86f5-4d40-a157-fd6dc3491f90"
+            },
+            "target": {
+              "cell": "a87eb52b-a348-4694-a357-ac71d7d46f1d"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 26,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "/api/*",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "/api/*",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "HTTP"
+            },
+            "id": "86dc4fce-dd74-4e74-a7a3-6153b80c4410",
+            "source": {
+              "cell": "3c447b78-86f5-4d40-a157-fd6dc3491f90"
+            },
+            "target": {
+              "cell": "76c7296f-29db-4d8c-a0fd-6c2428cbebaa"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 27,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "/auth/v1",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "/auth/v1",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "HTTP"
+            },
+            "id": "323b2a08-1b7a-46c8-a5c5-90d95084898f",
+            "source": {
+              "cell": "3c447b78-86f5-4d40-a157-fd6dc3491f90"
+            },
+            "target": {
+              "cell": "ec8ce0db-dc31-46db-a840-539b988b7005"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 28,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "/storage/v1",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.2
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "/storage/v1",
+              "description": "Browser mengunduh PDF lewat signed URL berumur 60 detik.",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "HTTP"
+            },
+            "id": "3e4552a1-c984-4db7-a301-9d6950d0ff8b",
+            "source": {
+              "cell": "3c447b78-86f5-4d40-a157-fd6dc3491f90"
+            },
+            "target": {
+              "cell": "1f2f32b5-9f87-42fb-a841-da4de0a6fe5b"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 29,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "validasi sesi",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "validasi sesi",
+              "description": "Melewati Kong (alias vault.localhost).",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "HTTP"
+            },
+            "id": "317781fb-5406-4489-a9ac-ca868a590717",
+            "source": {
+              "cell": "a87eb52b-a348-4694-a357-ac71d7d46f1d"
+            },
+            "target": {
+              "cell": "ec8ce0db-dc31-46db-a840-539b988b7005"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 30,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "query + audit log",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "query + audit log",
+              "description": "Melewati Kong (alias vault.localhost).",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "HTTP"
+            },
+            "id": "8b2de0e2-6c3d-42b6-a229-e44f4e310aff",
+            "source": {
+              "cell": "76c7296f-29db-4d8c-a0fd-6c2428cbebaa"
+            },
+            "target": {
+              "cell": "ef308b3d-bae5-48c8-a164-8847a0a09774"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 31,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "simpan / unduh PDF",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "simpan / unduh PDF",
+              "description": "Melewati Kong (alias vault.localhost).",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "HTTP"
+            },
+            "id": "b883ef90-7070-4971-aa00-426dd6bdd1ee",
+            "source": {
+              "cell": "76c7296f-29db-4d8c-a0fd-6c2428cbebaa"
+            },
+            "target": {
+              "cell": "1f2f32b5-9f87-42fb-a841-da4de0a6fe5b"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 32,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "RPC: issue, revoke, getByHash",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "RPC: issue, revoke, getByHash",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "JSON-RPC"
+            },
+            "id": "08eb6e4b-f759-4dea-a7aa-b11b1aefc385",
+            "source": {
+              "cell": "76c7296f-29db-4d8c-a0fd-6c2428cbebaa"
+            },
+            "target": {
+              "cell": "cafc36cf-b31f-4eb2-afab-bcefaa6018d5"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 33,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "service role key, kunci relayer",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "service role key, kunci relayer",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "HTTP"
+            },
+            "id": "00d12d3a-29e5-4adc-a964-288b61bc0adc",
+            "source": {
+              "cell": "a8bc12e6-4dbe-4e61-a2bc-389c6bac0679"
+            },
+            "target": {
+              "cell": "76c7296f-29db-4d8c-a0fd-6c2428cbebaa"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 34,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "akun, faktor MFA",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "akun, faktor MFA",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "PostgreSQL"
+            },
+            "id": "87486aa9-1b06-4d33-a3e0-ffcb5c4241e7",
+            "source": {
+              "cell": "ec8ce0db-dc31-46db-a840-539b988b7005"
+            },
+            "target": {
+              "cell": "f32347d1-5186-462c-aef8-6ba488dbfaff"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 35,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "SQL + RLS",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "SQL + RLS",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "PostgreSQL"
+            },
+            "id": "5561d9f2-d06a-4188-adc3-d6627f89ca3e",
+            "source": {
+              "cell": "ef308b3d-bae5-48c8-a164-8847a0a09774"
+            },
+            "target": {
+              "cell": "f32347d1-5186-462c-aef8-6ba488dbfaff"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 36,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "file PDF",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "file PDF",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "file"
+            },
+            "id": "bc49dfa2-0459-4615-a04a-3a2d66ed26ac",
+            "source": {
+              "cell": "1f2f32b5-9f87-42fb-a841-da4de0a6fe5b"
+            },
+            "target": {
+              "cell": "8baf6e8b-1d40-4742-afb4-8b4e780584d3"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 37,
+            "labels": [
+              {
+                "markup": [
+                  {
+                    "tagName": "ellipse",
+                    "selector": "labelBody"
+                  },
+                  {
+                    "tagName": "text",
+                    "selector": "labelText"
+                  }
+                ],
+                "attrs": {
+                  "labelText": {
+                    "text": "hash + status",
+                    "textAnchor": "middle",
+                    "textVerticalAnchor": "middle"
+                  },
+                  "labelBody": {
+                    "ref": "labelText",
+                    "refRx": "50%",
+                    "refRy": "60%",
+                    "fill": "#fff",
+                    "strokeWidth": 0
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "connector": "smooth",
+            "data": {
+              "name": "hash + status",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "type": "tm.Flow",
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "EVM"
+            },
+            "id": "9265f035-e72c-41d5-abed-237876b8fa99",
+            "source": {
+              "cell": "cafc36cf-b31f-4eb2-afab-bcefaa6018d5"
+            },
+            "target": {
+              "cell": "5b1cbc34-5e92-42d4-aaef-944d06d9b427"
+            },
+            "vertices": []
+          }
+        ]
+      }
+    ],
+    "diagramTop": 1,
+    "reviewer": "",
+    "threatTop": 32
+  }
+}

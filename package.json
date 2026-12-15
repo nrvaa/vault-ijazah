@@ -25,6 +25,9 @@
     "chain:deploy:tenderly": "hardhat run scripts/deploy.ts --network tenderly",
     "demo:tenderly": "node scripts/fund-tenderly.mjs && hardhat run scripts/deploy.ts --network tenderly && node scripts/seed-demo.mjs --fresh",
     "audit:deps": "npm audit --omit=dev --audit-level=high",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "secrets:scan": "node scripts/precommit-secrets.mjs",
+    "dast:local": "node scripts/dast-local.mjs",
     "docker:env": "node scripts/docker-env.mjs",
     "docker:up": "docker compose --env-file .env.docker up -d --build",
     "docker:down": "docker compose --env-file .env.docker down",
@@ -62,6 +65,9 @@
     },
     "lodash": "^4.18.1",
     "tmp": "^0.2.7",
-    "serialize-javascript": "^7.1.4"
+    "serialize-javascript": "^7.1.4",
+    "ethers": {
+      "ws": "^8.23.1"
+    }
   }
 }

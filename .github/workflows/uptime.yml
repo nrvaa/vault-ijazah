@@ -1,0 +1,40 @@
+name: Uptime monitor
+
+# Memeriksa production setiap 15 menit. Bila /api/health?deep=1 gagal (aplikasi, Supabase,
+# atau kontrak di blockchain tidak terjangkau), kirim alert ke Discord dan job gagal
+# (GitHub juga mengirim email kegagalan ke pemilik repositori).
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    name: Health check production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    steps:
+      - name: Cek /api/health?deep=1
+        run: |
+          if [ -z "$PRODUCTION_URL" ]; then
+            echo "::warning::Variable PRODUCTION_URL belum diatur, monitor dilewati."
+            exit 0
+          fi
+          for i in 1 2 3; do
+            code=$(curl -s -o body.json -w '%{http_code}' --max-time 15 "$PRODUCTION_URL/api/health?deep=1" || echo 000)
+            if [ "$code" = "200" ]; then echo "Sehat."; cat body.json; exit 0; fi
+            sleep 20
+          done
+          echo "::error::Production tidak sehat (HTTP $code)."
+          if [ -n "$DISCORD_WEBHOOK_URL" ]; then
+            detail=$(cat body.json 2>/dev/null | head -c 300)
+            msg="[DOWN] ${PRODUCTION_URL} gagal health check (HTTP ${code}). ${detail} Playbook: docs/incident-response.md#pb-1-deploy-rusak-atau-layanan-down"
+            curl -fsS -H "Content-Type: application/json" -d "$(jq -n --arg c "$msg" '{content:$c}')" "$DISCORD_WEBHOOK_URL" || true
+          fi
+          exit 1

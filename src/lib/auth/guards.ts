@@ -1,4 +1,7 @@
 import "server-only";
+import { headers } from "next/headers";
+import { audit } from "@/lib/audit";
+import { clientIp } from "@/lib/security/request";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AppRole = "issuer" | "admin";
@@ -37,7 +40,17 @@ export async function requireRole(allowed: readonly AppRole[]): Promise<AuthCont
 
   const { data: profile } = await supabase.from("profiles").select("role, email").eq("id", user.id).single();
   const role = profile?.role as AppRole | null | undefined;
-  if (!role || !allowed.includes(role)) throw new AuthError(403, "Akses ditolak.");
+  if (!role || !allowed.includes(role)) {
+    // Pengguna sah (sudah MFA) mencoba aksi di luar haknya: dicatat untuk alert eskalasi hak akses.
+    await audit({
+      action: "auth.forbidden",
+      level: "warning",
+      actorId: user.id,
+      ip: clientIp(new Headers(await headers())),
+      metadata: { role: role ?? null, required: allowed },
+    });
+    throw new AuthError(403, "Akses ditolak.");
+  }
 
   return { supabase, userId: user.id, email: profile!.email as string, role };
 }

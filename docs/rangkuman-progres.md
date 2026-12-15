@@ -2,7 +2,7 @@
 
 **Proyek:** Aplikasi Vault Dokumen dan Sertifikat Digital Berbasis Web (Ijazah Digital Berbasis Blockchain)
 **Repositori:** `github.com/siryus-serius/devsekop`
-**Per tanggal:** 24 November 2026
+**Per tanggal:** 15 Desember 2026 (bagian 9 dan 10 diperbarui; bagian lain dari 24 November 2026)
 
 ---
 
@@ -155,35 +155,40 @@ Laporan mentah: `reports/baseline/` (before) dan `reports/after/` (after).
 
 ---
 
-## 9. Status Rubrik (Perkiraan)
+## 9. Status Rubrik (Perkiraan, 15 Desember 2026)
 
-| Aspek | Bobot | Status | Skor | Yang kurang |
-|---|---:|---|:---:|---|
-| Application Design | 5% | ✅ Arsitektur + README | 4 | Dokumen formal per tahap SDLC |
-| Threat Modeling | 10% | ✅ STRIDE + OWASP | 3 | Diagram OWASP Threat Dragon |
-| SAST | 10% | ✅ Semgrep + Slither, ada before/after | 5 | — |
-| SCA | 8% | ✅ npm audit + dependency review, ada before/after | 5 | — |
-| Secrets | 7% | ✅ Gitleaks seluruh riwayat | 4 | Pre-commit hook |
-| Container Scanning | 5% | 🟡 Dockerfile + Trivy dibuat | 3 | Hasil CI + before/after |
-| IaC Security | 5% | 🟡 Checkov dibuat | 3 | Hasil CI + before/after |
-| Network & Cloud | 10% | 🟡 CSP, header, RLS, rate limit | 3 | Vercel Firewall + dokumentasi |
-| Quality Gate & Fail-Fast | 10% | ✅ Gate terbukti memblokir | 4 | Gate memblokir deploy production |
-| DAST | 10% | ❌ | 1 | OWASP ZAP pada Vercel Preview |
-| Pipeline Efficiency | 5% | ✅ Paralel + cache, 87 detik | 4 | — |
-| Logging & SIEM | 10% | 🟡 `audit_logs` + log JSON | 2 | Dashboard Grafana |
-| Monitoring & Alert | 10% | ❌ | 1 | Alert Grafana → Discord |
-| Incident Response | 5% | 🟡 Rotasi kunci teruji, `/api/health` | 2 | SOP + rollback otomatis |
+| Aspek | Bobot | Status | Bukti di repositori | Sisa pekerjaan |
+|---|---:|---|---|---|
+| Application Design | 5% | Selesai | README, laporan v2, `docs/` | — |
+| Threat Modeling | 10% | Selesai | `docs/threat-model.md`, `docs/threat-dragon/` (32 ancaman: 29 Mitigated, 2 Open, 1 Accepted) | — |
+| SAST | 10% | Selesai | Semgrep + Slither, before/after Slither | — |
+| SCA | 8% | Selesai | npm audit + dependency review + Dependabot; `ws` diperbaiki, produksi 0 kerentanan | — |
+| Secrets | 7% | Selesai | Gitleaks seluruh riwayat di CI + pre-commit hook `.githooks/pre-commit` | — |
+| Container Scanning | 5% | Selesai (perlu bukti CI) | Trivy gate image aplikasi + laporan image pihak ketiga | Push, simpan tangkapan layar run hijau |
+| IaC Security | 5% | Selesai (perlu bukti CI) | Checkov (Dockerfile + GitHub Actions) | Push, simpan tangkapan layar run hijau |
+| Network & Cloud | 10% | Selesai di repo | Segmentasi jaringan Docker, rate limit Kong, header keamanan, RLS, `docs/network-cloud-security.md` | Buat aturan Vercel Firewall di dashboard + tangkapan layar |
+| Quality Gate & Fail-Fast | 10% | Selesai | Security gate memblokir push image dan deploy production (`vercel.json` + job `deploy`) | Isi secret Vercel; aktifkan branch protection |
+| DAST | 10% | Selesai | Job `dast` (ZAP baseline), `npm run dast:local`, before/after `reports/*/zap/` (5 WARN → 1 WARN diterima) | — |
+| Pipeline Efficiency | 5% | Selesai | Job paralel + cache npm/pip, concurrency cancel | — |
+| Logging & SIEM | 10% | Selesai | `audit_logs` + Loki/Alloy untuk semua container, dashboard Grafana, `docs/monitoring-logging.md` | — |
+| Monitoring & Alert | 10% | Selesai (perlu webhook) | 8 aturan alert Grafana, `uptime.yml`; alert teruji Firing di stack lokal | Isi `DISCORD_WEBHOOK_URL` (lokal dan GitHub secret) |
+| Incident Response | 5% | Selesai | `docs/incident-response.md` (6 playbook), `scripts/incident-rotate-issuer.ts`, rollback otomatis di job `deploy` | Latihan simulasi + catat hasilnya |
 
 ---
 
 ## 10. Langkah Berikutnya
 
-1. Push Dockerfile, Trivy, Checkov, lalu perbaiki temuannya (before/after).
-2. OWASP ZAP terhadap Vercel Preview + gate yang memblokir deploy production.
-3. Grafana Cloud: dashboard dari `audit_logs` dan alert ke Discord/email.
-4. SOP respon insiden + rollback otomatis memakai `/api/health`.
-5. Diagram OWASP Threat Dragon.
-6. Script pembuat PDF ijazah fiktif untuk demo.
+Semua bagian rubrik sudah ada di repositori. Yang tersisa adalah konfigurasi akun dan pengambilan bukti:
+
+1. Commit dan push, lalu pastikan semua job di tab Actions hijau (termasuk `dast`, `container`, `iac`). Simpan tangkapan layarnya.
+2. GitHub → Settings → Secrets and variables → Actions:
+   - Secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `DISCORD_WEBHOOK_URL`, (opsional) `VERCEL_AUTOMATION_BYPASS_SECRET`.
+   - Variable: `PRODUCTION_URL` (mis. `https://<proyek>.vercel.app`).
+   - Selama secret Vercel belum diisi, job `deploy` dilewati, dan `vercel.json` mencegah auto-deploy dari `main`. Artinya production tidak ter-update sampai secret diisi.
+3. GitHub → Settings → Environments → `production`: tambahkan *required reviewers*.
+4. GitHub → Settings → Branches: proteksi `main` (wajib PR, 1 approval, `Security gate` sebagai required check).
+5. Vercel → Firewall: buat aturan sesuai tabel di `docs/network-cloud-security.md`.
+6. Isi `DISCORD_WEBHOOK_URL` di `.env.docker`, `docker compose --env-file .env.docker up -d grafana`, lalu jalankan salah satu simulasi di `docs/incident-response.md` bagian 7 untuk tangkapan layar alert di Discord.
 
 ---
 

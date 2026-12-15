@@ -32,6 +32,14 @@ if [ "$first_run" = "t" ] && [ -f /seed.sql ]; then
   psql_db -f /seed.sql
 fi
 
+# Aktifkan login role baca-saja Grafana (password dari .env.docker, tidak pernah dicetak).
+if [ -n "${GRAFANA_DB_PASSWORD:-}" ]; then
+  psql_db -v pw="$GRAFANA_DB_PASSWORD" <<'SQL'
+alter role grafana_reader with login password :'pw';
+SQL
+  echo "[db-migrate] login grafana_reader diaktifkan"
+fi
+
 # Muat ulang cache skema PostgREST agar tabel baru langsung bisa di-query.
 psql_db -c "notify pgrst, 'reload schema'"
 echo "[db-migrate] selesai ($applied migrasi baru)"

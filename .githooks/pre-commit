@@ -1,0 +1,3 @@
+#!/bin/sh
+# Pindai secret di perubahan yang akan di-commit. Lihat scripts/precommit-secrets.mjs.
+exec node scripts/precommit-secrets.mjs

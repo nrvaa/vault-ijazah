@@ -23,6 +23,9 @@ function buildCsp(nonce: string): string {
     `font-src 'self'`,
     `connect-src 'self' ${supabase}${isDev ? " ws:" : ""}`,
     `object-src 'none'`,
+    `worker-src 'self'`,
+    `frame-src 'none'`,
+    `manifest-src 'self'`,
     `base-uri 'self'`,
     `form-action 'self'`,
     `frame-ancestors 'none'`,
@@ -117,7 +120,7 @@ export const config = {
   matcher: [
     // Lewati aset statis & prefetch agar nonce tidak dihitung ulang tanpa perlu.
     {
-      source: "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|api/health).*)",
+      source: "/((?!_next/static|_next/image|favicon.ico|robots.txt|api/health).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

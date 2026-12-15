@@ -1,0 +1,29 @@
+# Ke mana alert dikirim. DISCORD_WEBHOOK_URL diisi di .env.docker.
+# Tanpa webhook asli, alert tetap terlihat di Grafana > Alerting > Alert rules.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: discord-keamanan
+    receivers:
+      - uid: discord-keamanan
+        type: discord
+        disableResolveMessage: false
+        settings:
+          url: ${DISCORD_WEBHOOK_URL}
+          use_discord_username: false
+          title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
+          message: |-
+            {{ range .Alerts }}
+            Severity : {{ .Labels.severity }}
+            Ringkasan: {{ .Annotations.summary }}
+            Tindakan : {{ .Annotations.runbook }}
+            {{ end }}
+
+policies:
+  - orgId: 1
+    receiver: discord-keamanan
+    group_by: [alertname]
+    group_wait: 10s
+    group_interval: 1m
+    repeat_interval: 1h

@@ -31,6 +31,9 @@ services:
         config: { hide_credentials: false }
       - name: acl
         config: { hide_groups_header: true, allow: [admin, anon] }
+      # Batas per IP untuk login/daftar/MFA: memperlambat brute force password & TOTP.
+      - name: rate-limiting
+        config: { minute: 30, hour: 300, policy: local, limit_by: ip }
 
   - name: rest-v1
     url: http://rest:3000/
@@ -61,6 +64,19 @@ services:
         strip_path: false
         preserve_host: true
         paths: [/api/, /auth/signout]
+      # Verifikasi publik tanpa login: dibatasi di gateway (berlaku untuk semua instance backend),
+      # selain rate limit in-memory di aplikasi.
+      - name: app-verify
+        strip_path: false
+        preserve_host: true
+        paths: [/api/verify]
+        plugins:
+          - name: rate-limiting
+            config: { minute: 60, policy: local, limit_by: ip }
+    plugins:
+      # Batas umum seluruh API aplikasi.
+      - name: rate-limiting
+        config: { minute: 120, policy: local, limit_by: ip }
 
   - name: app-frontend
     url: http://frontend:3000

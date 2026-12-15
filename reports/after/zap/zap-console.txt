@@ -1,0 +1,27 @@
+
+> vault-ijazah-digital@0.1.0 dast:local
+> node scripts/dast-local.mjs
+
+[dast] ZAP baseline -> http://vault.localhost:8000
+Using the Automation Framework
+Total of 30 URLs
+IGNORE: Content-Type Header Missing [10019] x 3 
+	http://vault.localhost:8000/api/ (308 Permanent Redirect)
+	http://vault.localhost:8000/issuer (307 Temporary Redirect)
+	http://vault.localhost:8000/verify/ (308 Permanent Redirect)
+IGNORE: Non-Storable Content [10049] x 11 
+	http://vault.localhost:8000/api (404 Not Found)
+	http://vault.localhost:8000/api/ (308 Permanent Redirect)
+	http://vault.localhost:8000/issuer (307 Temporary Redirect)
+	http://vault.localhost:8000/sitemap.xml (404 Not Found)
+	http://vault.localhost:8000/verify/ (308 Permanent Redirect)
+WARN-NEW: CSP: style-src unsafe-inline [10055] x 5 
+	http://vault.localhost:8000 (200 OK)
+	http://vault.localhost:8000/api (404 Not Found)
+	http://vault.localhost:8000/login (200 OK)
+	http://vault.localhost:8000/sitemap.xml (404 Not Found)
+	http://vault.localhost:8000/verify (200 OK)
+FAIL-NEW: 0	FAIL-INPROG: 0	WARN-NEW: 1	WARN-INPROG: 0	INFO: 0	IGNORE: 2	PASS: 65
+[dast] selesai (exit 0). Laporan: reports/dast-local/zap-report.html
+
+[exited with code 0]

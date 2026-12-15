@@ -5,6 +5,7 @@
 #   Tier backend  : backend   (Next.js — /api/*)
 #   Tier database : db, auth, rest, storage, kong  (Supabase self-host)
 #   + db-migrate  : job sekali jalan (menerapkan supabase/migrations lalu berhenti)
+#   Observabilitas: loki, alloy, grafana (dashboard & alert di http://127.0.0.1:3001)
 #
 # Satu pintu masuk: Kong di http://vault.localhost:8000
 #   /api/*, /auth/signout             -> backend
@@ -196,7 +197,9 @@ services:
       KONG_DATABASE: "off"
       KONG_DECLARATIVE_CONFIG: /home/kong/kong.yml
       KONG_DNS_ORDER: LAST,A,CNAME
-      KONG_PLUGINS: key-auth,acl
+      KONG_PLUGINS: key-auth,acl,rate-limiting
+      # Jangan kirim header Server/Via berisi versi Kong (kebocoran informasi).
+      KONG_HEADERS: "off"
       KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
       KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
       SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
@@ -228,11 +231,85 @@ services:
         condition: service_healthy
     environment:
       PGPASSWORD: ${POSTGRES_PASSWORD}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:-}
     entrypoint: ["bash", "/scripts/migrate.sh"]
     volumes:
       - ./docker/db/migrate.sh:/scripts/migrate.sh:ro
       - ./supabase/migrations:/migrations:ro
       - ./supabase/seed.sql:/seed.sql:ro
+    networks: [data]
+
+  # ---------------------------------------------------------------------------
+  # Observabilitas: Loki (log terpusat) + Alloy (pengumpul log) + Grafana
+  # (dashboard & alert). Grafana hanya dibuka di 127.0.0.1:3001.
+  # ---------------------------------------------------------------------------
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./docker/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Image Loki distroless (tanpa shell/wget), jadi tanpa healthcheck. Kesiapan: GET /ready.
+    networks: [data]
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    restart: unless-stopped
+    command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    depends_on:
+      loki:
+        condition: service_started
+    volumes:
+      - ./docker/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      # Read-only, hanya untuk membaca log container. Lihat docs/monitoring-logging.md (risiko).
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    security_opt: [no-new-privileges:true]
+    networks: [data]
+
+  grafana:
+    image: grafana/grafana-oss:12.4.3
+    restart: unless-stopped
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      loki:
+        condition: service_started
+    ports:
+      - 127.0.0.1:3001:3000
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?jalankan npm run docker:env dulu}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_COOKIE_SAMESITE: strict
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_SECURITY_CONTENT_SECURITY_POLICY: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # Dibaca file provisioning (docker/grafana/provisioning).
+      GRAFANA_DB_HOST: ${GRAFANA_DB_HOST:-db:5432}
+      GRAFANA_DB_USER: ${GRAFANA_DB_USER:-grafana_reader}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?jalankan npm run docker:env dulu}
+      GRAFANA_DB_SSLMODE: ${GRAFANA_DB_SSLMODE:-disable}
+      # Tanpa webhook asli, alert tetap tampil di Grafana tetapi tidak terkirim ke Discord.
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-https://discord.com/api/webhooks/0/belum-diatur}
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
     networks: [data]
 
 networks:
@@ -243,3 +320,6 @@ networks:
 volumes:
   db-data: {}
   storage-data: {}
+  loki-data: {}
+  alloy-data: {}
+  grafana-data: {}
