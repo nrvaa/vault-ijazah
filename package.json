@@ -18,7 +18,8 @@
     "chain:deploy:local": "hardhat run scripts/deploy.ts --network localhost",
     "chain:deploy:testnet": "hardhat run scripts/deploy.ts --network baseSepolia",
     "keys:generate": "node scripts/generate-keys.mjs",
-    "audit:deps": "npm audit --omit=dev --audit-level=high"
+    "audit:deps": "npm audit --omit=dev --audit-level=high",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

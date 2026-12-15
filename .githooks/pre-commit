@@ -1,0 +1,17 @@
+#!/bin/sh
+# Pre-commit hook: tolak commit bila Gitleaks menemukan secret di perubahan yang di-stage.
+# Aktifkan sekali per clone:  npm run hooks:install
+# CI tetap memindai seluruh riwayat git, jadi hook ini lapisan pertama (shift-left), bukan satu-satunya.
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "[pre-commit] PERINGATAN: gitleaks tidak terpasang, pemindaian secret lokal dilewati."
+  echo "[pre-commit] Pasang dari https://github.com/gitleaks/gitleaks/releases (CI tetap memindai)."
+  exit 0
+fi
+
+gitleaks git --pre-commit --staged --redact --no-banner
+status=$?
+if [ $status -ne 0 ]; then
+  echo "[pre-commit] Commit DITOLAK: Gitleaks menemukan kemungkinan secret. Hapus secret dari perubahan lalu commit ulang."
+fi
+exit $status
