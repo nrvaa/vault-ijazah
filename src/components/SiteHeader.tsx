@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { FeatureLink } from "@/components/FeatureLink";
 import { GraduationCapIcon } from "./Icons";
 
 /** Status login hanya untuk tampilan menu. Bila Supabase/env bermasalah, anggap belum login
@@ -27,26 +27,26 @@ export async function SiteHeader() {
   return (
     <header className="border-b border-slate-200 bg-white">
       <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4 text-sm">
-        <Link href="/" className="mr-auto flex items-center gap-2 font-semibold text-brand-900">
+        <FeatureLink href="/" className="mr-auto flex items-center gap-2 font-semibold text-brand-900">
           <GraduationCapIcon className="h-5 w-5 text-brand-600" />
           Vault Ijazah Digital
-        </Link>
-        <Link href="/verify" className="text-slate-600 hover:text-brand-700">
+        </FeatureLink>
+        <FeatureLink href="/verify" className="text-slate-600 hover:text-brand-700">
           Verifikasi
-        </Link>
+        </FeatureLink>
         {user ? (
           <>
-            <Link href="/issuer" className="text-slate-600 hover:text-brand-700">
+            <FeatureLink href="/issuer" className="text-slate-600 hover:text-brand-700">
               Dasbor
-            </Link>
+            </FeatureLink>
             <form action="/auth/signout" method="post">
               <button className="text-slate-600 hover:text-red-700">Keluar</button>
             </form>
           </>
         ) : (
-          <Link href="/login" className="btn-primary">
+          <FeatureLink href="/login" className="btn-primary">
             Masuk
-          </Link>
+          </FeatureLink>
         )}
       </nav>
     </header>

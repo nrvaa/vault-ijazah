@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FeatureLink } from "@/components/FeatureLink";
 
 export function DiplomaActions({
   id,
@@ -36,9 +36,9 @@ export function DiplomaActions({
       <a className="btn-secondary px-3 py-1" href={`/api/issuer/diplomas/${id}/download`}>
         PDF
       </a>
-      <Link className="btn-secondary px-3 py-1" href={`/verify/${encodeURIComponent(serial)}`}>
+      <FeatureLink className="btn-secondary px-3 py-1" href={`/verify/${encodeURIComponent(serial)}`}>
         Cek
-      </Link>
+      </FeatureLink>
       {canRevoke && status === "issued" && !confirming && (
         <button className="btn-danger px-3 py-1" onClick={() => setConfirming(true)}>
           Cabut

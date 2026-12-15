@@ -14,12 +14,12 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { baseSepolia, hardhat } from "viem/chains";
 import { diplomaRegistryAbi } from "@/lib/chain/abi";
-import { serverEnv } from "@/lib/env";
+import { chainEnv } from "@/lib/env";
 
 const KNOWN_CHAINS: Chain[] = [hardhat, baseSepolia];
 
 function resolveChain(): Chain {
-  const { CHAIN_ID, RPC_URL } = serverEnv();
+  const { CHAIN_ID, RPC_URL } = chainEnv();
   return (
     KNOWN_CHAINS.find((c) => c.id === CHAIN_ID) ??
     defineChain({
@@ -32,18 +32,21 @@ function resolveChain(): Chain {
 }
 
 function registryAddress(): Address {
-  return serverEnv().DIPLOMA_REGISTRY_ADDRESS as Address;
+  return chainEnv().DIPLOMA_REGISTRY_ADDRESS as Address;
 }
 
 let publicClient: ReturnType<typeof createPublicClient> | undefined;
 function getPublicClient() {
-  publicClient ??= createPublicClient({ chain: resolveChain(), transport: http(serverEnv().RPC_URL) });
+  publicClient ??= createPublicClient({ chain: resolveChain(), transport: http(chainEnv().RPC_URL) });
   return publicClient;
 }
 
 /** Dompet server (relayer) yang memegang ISSUER_ROLE dan membayar gas. */
 function getRelayerWallet() {
-  const env = serverEnv();
+  const env = chainEnv();
+  if (!env.ISSUER_RELAYER_PRIVATE_KEY) {
+    throw new Error("ISSUER_RELAYER_PRIVATE_KEY harus tersedia pada service relayer.");
+  }
   return createWalletClient({
     account: privateKeyToAccount(env.ISSUER_RELAYER_PRIVATE_KEY as Hex),
     chain: resolveChain(),
