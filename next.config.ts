@@ -15,8 +15,12 @@ const securityHeaders = [
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
 ];
 
+const appFeature = process.env.APP_FEATURE;
+const assetPrefix = appFeature === "auth" || appFeature === "verify" ? `/${appFeature}` : undefined;
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  assetPrefix,
   // Hasil build mandiri untuk image Docker (diabaikan oleh Vercel).
   output: "standalone",
   reactStrictMode: true,

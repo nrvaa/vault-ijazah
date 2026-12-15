@@ -33,6 +33,25 @@ Akun baru **tidak punya peran** sampai admin memberikannya (*deny by default*).
                                                        └─ DiplomaRegistry: hash + status
 ```
 
+### Opsi self-host: container per fitur
+
+Deployment Vercel yang ada tetap utuh. Untuk self-host tersedia stack Docker terpisah dengan **8 container**: tujuh service fitur dan satu gateway Nginx. Jumlah ini tidak termasuk Supabase dan jaringan blockchain yang berjalan sebagai layanan eksternal.
+
+| Container | Tanggung jawab |
+|---|---|
+| `web` | Beranda dan dasbor issuer |
+| `auth` | Login, MFA, dan sign out |
+| `verify` | Halaman serta API verifikasi publik |
+| `issuance` | API penerbitan ijazah |
+| `revocation` | API pencabutan ijazah |
+| `download` | API unduh PDF |
+| `relayer` | Transaksi blockchain; satu-satunya container yang menerima private key |
+| `gateway` | Routing URL dan satu-satunya port yang dibuka ke host (`3000`) |
+
+`Dockerfile.feature` memilih route yang dibangun untuk setiap image; ini bukan tujuh salinan aplikasi monolith. Gateway meneruskan request ke service masing-masing. Service relayer tidak terhubung ke gateway dan hanya menerima permintaan bertoken dari service penerbitan/pencabutan pada jaringan backend Docker.
+
+Lihat [panduan presentasi DevSecOps](./docs/panduan-presentasi-devsecops.md) untuk penjelasan workflow, Dependabot, blockchain, path source, dan cara membaca hasil Actions.
+
 ### Apa disimpan di mana
 
 | Data | Lokasi | Alasan |
@@ -99,12 +118,19 @@ Atau scan QR → `/verify/<nomor-seri>` → `getBySerial()`.
 
 ```
 ├── .github/workflows/devsecops.yml  # CI: test, Slither, Semgrep, npm audit, Gitleaks, security gate
+├── Dockerfile                       # image aplikasi monolith untuk deployment yang sudah ada
+├── Dockerfile.feature               # image terpisah untuk masing-masing fitur
+├── docker-compose.features.yml      # 7 service fitur + gateway
+├── .env.containers.example          # contoh konfigurasi (tanpa secret aktif)
+├── containers/gateway/default.conf  # routing Nginx antar service
+├── containers/relayer/app/api/internal/ # endpoint internal issue/revoke
 ├── contracts/DiplomaRegistry.sol
 ├── test/DiplomaRegistry.ts          # 13 unit test kontrak
 ├── scripts/
 │   ├── deploy.ts                    # deploy lokal / Base Sepolia
 │   ├── export-abi.mjs               # ABI → src/lib/chain/abi.ts
-│   └── generate-keys.mjs            # kunci relayer untuk dev/testnet
+│   ├── generate-keys.mjs            # kunci relayer untuk dev/testnet
+│   └── select-container-feature.mjs # memilih route untuk image per fitur
 ├── supabase/migrations/             # tabel, RLS, bucket privat
 ├── docs/threat-model.md             # STRIDE + OWASP Top 10
 └── src/
@@ -147,6 +173,22 @@ npm run chain:node               # terminal terpisah
 npm run chain:deploy:local       # salin DIPLOMA_REGISTRY_ADDRESS ke .env.local
 
 npm run dev                      # http://localhost:3000
+```
+
+### Menjalankan stack container per fitur
+
+Siapkan Docker Engine dan Docker Compose v2, salin file contoh konfigurasi, lalu isi nilai Supabase dan deployment kontrak yang valid. Gunakan private key relayer khusus untuk lingkungan ini.
+
+```powershell
+Copy-Item .env.containers.example .env.containers
+# Edit .env.containers dengan konfigurasi Supabase, kontrak, dan relayer
+docker compose --env-file .env.containers -f docker-compose.features.yml up --build -d
+```
+
+Buka `http://localhost:3000`. Hanya gateway yang memublikasikan port ke host. Hentikan stack dengan:
+
+```powershell
+docker compose --env-file .env.containers -f docker-compose.features.yml down
 ```
 
 Beri peran ke akun staf (setelah mendaftar di `/login`):

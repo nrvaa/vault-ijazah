@@ -3,7 +3,8 @@ import QRCode from "qrcode";
 import { z } from "zod";
 import { audit } from "@/lib/audit";
 import { authErrorResponse, requireRole } from "@/lib/auth/guards";
-import { explorerTxUrl, issueOnChain, serialKeyOf } from "@/lib/chain/registry";
+import { explorerTxUrl, serialKeyOf } from "@/lib/chain/registry";
+import { issueDiploma } from "@/lib/chain/relay-client";
 import { sha256Hex } from "@/lib/crypto/hash";
 import { serverEnv } from "@/lib/env";
 import { FileRejectedError, validatePdf } from "@/lib/security/file-validation";
@@ -92,7 +93,7 @@ export async function POST(request: Request) {
   // 4) Catat hash ke blockchain
   let txHash: string;
   try {
-    txHash = await issueOnChain(serialKey, docHash);
+    txHash = await issueDiploma(serialKey, docHash);
   } catch (err) {
     await admin.storage.from(BUCKET).remove([storagePath]);
     await audit({

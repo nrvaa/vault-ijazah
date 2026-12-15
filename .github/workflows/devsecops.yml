@@ -162,14 +162,13 @@ jobs:
           category: gitleaks
 
   # ---------------------------------------------------------------------------
-  # 7. Container — build image, scan Trivy, push ke registry HANYA bila lolos
+  # 7. Container — build/scan image; publikasi dilakukan setelah Security gate
   # ---------------------------------------------------------------------------
   container:
     name: Container — build & Trivy scan
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
       security-events: write
     env:
       IMAGE: ghcr.io/${{ github.repository }}
@@ -193,11 +192,14 @@ jobs:
           category: trivy
       - name: Trivy — gate (gagal bila ada HIGH/CRITICAL yang sudah ada perbaikannya)
         run: ./trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE:${{ github.sha }}"
-      - name: Push ke GitHub Container Registry (hanya main, setelah scan lolos)
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push "$IMAGE:${{ github.sha }}"
+      - name: Simpan image yang sudah lolos scan
+        run: docker save "$IMAGE:${{ github.sha }}" -o image.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scanned-image
+          path: image.tar
+          compression-level: 0
+          retention-days: 1
 
   # ---------------------------------------------------------------------------
   # 8. DAST — OWASP ZAP baseline terhadap aplikasi yang BERJALAN (staging = container)
@@ -266,11 +268,33 @@ jobs:
           category: checkov
 
   # ---------------------------------------------------------------------------
-  # Gerbang keamanan: deployment hanya boleh berjalan bila semua pemeriksaan lolos
+  # Gerbang keamanan: publikasi image hanya boleh berjalan bila semua pemeriksaan lolos
   # ---------------------------------------------------------------------------
   security-gate:
     name: Security gate
     runs-on: ubuntu-latest
     needs: [app, contracts, slither, semgrep, sca, secrets, container, dast, iac]
     steps:
-      - run: echo "Semua pemeriksaan keamanan lolos — siap untuk deployment."
+      - run: echo "Semua pemeriksaan keamanan lolos — image dapat dipublikasikan."
+
+  publish:
+    name: Publish image — GHCR
+    runs-on: ubuntu-latest
+    needs: [security-gate]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: scanned-image
+          path: image
+      - name: Muat image yang telah lolos semua gate
+        run: docker load -i image/image.tar
+      - name: Login ke GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Push image
+        run: docker push "$IMAGE:${{ github.sha }}"

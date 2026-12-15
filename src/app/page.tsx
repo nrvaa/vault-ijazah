@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { FeatureLink } from "@/components/FeatureLink";
 
 const steps = [
   {
@@ -26,12 +26,12 @@ export default function HomePage() {
           Keaslian ijazah dicatat di blockchain dan bisa dicek siapa saja dalam hitungan detik, tanpa login.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/verify" className="btn-primary px-6 py-3 text-base">
+          <FeatureLink href="/verify" className="btn-primary px-6 py-3 text-base">
             Verifikasi Ijazah
-          </Link>
-          <Link href="/issuer" className="btn-secondary px-6 py-3 text-base">
+          </FeatureLink>
+          <FeatureLink href="/issuer" className="btn-secondary px-6 py-3 text-base">
             Masuk sebagai Staf Kampus
-          </Link>
+          </FeatureLink>
         </div>
       </section>
 

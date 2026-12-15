@@ -1,0 +1,190 @@
+x-public-env: &public-env
+  NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+  NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-https://your-project.supabase.co}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-replace-me}
+
+x-next-defaults: &next-defaults
+  init: true
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  networks:
+    - app
+  cpus: 0.75
+  mem_limit: 512m
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  web:
+    <<: *next-defaults
+    build:
+      context: .
+      dockerfile: Dockerfile.feature
+      args:
+        APP_FEATURE: web
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-https://your-project.supabase.co}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-replace-me}
+    environment: *public-env
+
+  auth:
+    <<: *next-defaults
+    build:
+      context: .
+      dockerfile: Dockerfile.feature
+      args:
+        APP_FEATURE: auth
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-https://your-project.supabase.co}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-replace-me}
+    environment: *public-env
+
+  verify:
+    <<: *next-defaults
+    build:
+      context: .
+      dockerfile: Dockerfile.feature
+      args:
+        APP_FEATURE: verify
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-https://your-project.supabase.co}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-replace-me}
+    environment:
+      <<: *public-env
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-replace-me}
+      RPC_URL: ${RPC_URL:-https://sepolia.base.org}
+      CHAIN_ID: ${CHAIN_ID:-84532}
+      DIPLOMA_REGISTRY_ADDRESS: ${DIPLOMA_REGISTRY_ADDRESS:-replace-with-contract-address}
+      RATE_LIMIT_VERIFY_MAX: ${RATE_LIMIT_VERIFY_MAX:-30}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+
+  issuance:
+    <<: *next-defaults
+    build:
+      context: .
+      dockerfile: Dockerfile.feature
+      args:
+        APP_FEATURE: issuance
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-https://your-project.supabase.co}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-replace-me}
+    environment:
+      <<: *public-env
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-replace-me}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-10485760}
+      RELAYER_SERVICE_URL: http://relayer:3000/api/internal
+      RELAYER_SERVICE_TOKEN: ${RELAYER_SERVICE_TOKEN:?Set RELAYER_SERVICE_TOKEN in .env.containers}
+    networks:
+      - app
+      - relayer-backend
+    depends_on:
+      relayer:
+        condition: service_healthy
+
+  revocation:
+    <<: *next-defaults
+    build:
+      context: .
+      dockerfile: Dockerfile.feature
+      args:
+        APP_FEATURE: revocation
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-https://your-project.supabase.co}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-replace-me}
+    environment:
+      <<: *public-env
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-replace-me}
+      RELAYER_SERVICE_URL: http://relayer:3000/api/internal
+      RELAYER_SERVICE_TOKEN: ${RELAYER_SERVICE_TOKEN:?Set RELAYER_SERVICE_TOKEN in .env.containers}
+    networks:
+      - app
+      - relayer-backend
+    depends_on:
+      relayer:
+        condition: service_healthy
+
+  download:
+    <<: *next-defaults
+    build:
+      context: .
+      dockerfile: Dockerfile.feature
+      args:
+        APP_FEATURE: download
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-https://your-project.supabase.co}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-replace-me}
+    environment:
+      <<: *public-env
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-replace-me}
+
+  relayer:
+    <<: *next-defaults
+    build:
+      context: .
+      dockerfile: Dockerfile.feature
+      args:
+        APP_FEATURE: relayer
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-https://your-project.supabase.co}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-replace-me}
+    environment:
+      RPC_URL: ${RPC_URL:-https://sepolia.base.org}
+      CHAIN_ID: ${CHAIN_ID:-84532}
+      DIPLOMA_REGISTRY_ADDRESS: ${DIPLOMA_REGISTRY_ADDRESS:-replace-with-contract-address}
+      ISSUER_RELAYER_PRIVATE_KEY: ${ISSUER_RELAYER_PRIVATE_KEY:?Set ISSUER_RELAYER_PRIVATE_KEY in .env.containers}
+      RELAYER_SERVICE_TOKEN: ${RELAYER_SERVICE_TOKEN:?Set RELAYER_SERVICE_TOKEN in .env.containers}
+    networks:
+      - relayer-backend
+
+  gateway:
+    image: nginxinc/nginx-unprivileged:1.28-alpine
+    init: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "3000:8080"
+    depends_on:
+      web:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      verify:
+        condition: service_healthy
+      issuance:
+        condition: service_healthy
+      revocation:
+        condition: service_healthy
+      download:
+        condition: service_healthy
+    networks:
+      - app
+    cpus: 0.25
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    volumes:
+      - ./containers/gateway/default.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+
+networks:
+  app:
+    driver: bridge
+  relayer-backend:
+    driver: bridge

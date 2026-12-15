@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { Hex } from "viem";
 import { audit } from "@/lib/audit";
 import { authErrorResponse, requireRole } from "@/lib/auth/guards";
-import { explorerTxUrl, revokeOnChain } from "@/lib/chain/registry";
+import { explorerTxUrl } from "@/lib/chain/registry";
+import { revokeDiploma } from "@/lib/chain/relay-client";
 import { clientIp } from "@/lib/security/request";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -27,7 +28,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const ip = clientIp(request.headers);
   try {
-    const txHash = await revokeOnChain(diploma.serial_key as Hex);
+    const txHash = await revokeDiploma(diploma.serial_key as Hex);
     await createSupabaseAdminClient()
       .from("diplomas")
       .update({ status: "revoked", revoked_by: ctx.userId, revoked_at: new Date().toISOString(), revoke_tx_hash: txHash })
