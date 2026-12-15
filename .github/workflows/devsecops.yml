@@ -24,7 +24,7 @@ jobs:
     name: App — typecheck & build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -47,7 +47,7 @@ jobs:
     name: Contracts — test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -65,7 +65,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Kompilasi dilakukan di sini (sama seperti job Contracts), bukan di dalam container Slither,
       # agar instalasi dependensi tidak gagal. Slither cukup membaca hasil kompilasi Hardhat.
       - uses: actions/setup-node@v4
@@ -98,7 +98,7 @@ jobs:
     container:
       image: semgrep/semgrep
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Semgrep scan
         run: >-
           semgrep scan
@@ -118,7 +118,7 @@ jobs:
     name: SCA — Dependency scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -142,7 +142,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # CLI resmi (checksum diverifikasi) memindai SELURUH riwayat git, aman juga setelah force push.
@@ -176,7 +176,7 @@ jobs:
       IMAGE: ghcr.io/${{ github.repository }}
       TRIVY_VERSION: 0.76.1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build image
         run: docker build -t "$IMAGE:${{ github.sha }}" .
       - name: Install Trivy (checksum diverifikasi)
@@ -210,7 +210,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -237,7 +237,7 @@ jobs:
     env:
       ZAP_IMAGE: ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build image aplikasi
         run: docker build -t vault-app:dast .
       - name: Jalankan aplikasi (env dummy, tanpa secret asli)
@@ -290,7 +290,7 @@ jobs:
     env:
       TRIVY_VERSION: 0.76.1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Trivy (checksum diverifikasi)
         run: |
           curl -sSfLO https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz
@@ -371,7 +371,7 @@ jobs:
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.cfg.outputs.enabled == 'true'
       - uses: actions/setup-node@v4
         if: steps.cfg.outputs.enabled == 'true'
